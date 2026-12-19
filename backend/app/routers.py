@@ -1,0 +1,80 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.schemas import TaskCreate, TaskUpdate
+from app.models import Task
+
+router = APIRouter(
+    prefix="/tasks",
+    tags=["Tasks"]
+)
+
+
+@router.post("/")
+def create_task(task: TaskCreate, db: Session = Depends(get_db)):
+
+    new_task = Task(
+        title=task.title,
+        description=task.description,
+        priority=task.priority
+    )
+
+    db.add(new_task)
+    db.commit()
+    db.refresh(new_task)
+
+    return {
+        "message": "Task created successfully",
+        "task": new_task
+    }
+
+@router.get("/")
+def get_tasks(priority: str | None = None, completed: bool | None = None, db: Session = Depends(get_db)):
+    query = db.query(Task)
+
+    if priority is not None:
+        query = query.filter(Task.priority == priority)
+
+    if completed is not None:
+        query = query.filter(Task.completed == completed)
+
+    return query.all()
+
+@router.get("/{task_id}")
+def get_task(task_id: int, db: Session = Depends(get_db)):
+    task = db.query(Task).filter(Task.id == task_id).first()
+
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return task
+
+@router.put("/{task_id}")
+def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get_db)):
+    task = db.query(Task).filter(Task.id == task_id).first()
+
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    changes = task_update.model_dump(exclude_unset=True)
+
+    for field, value in changes.items():
+        setattr(task, field, value)
+
+    db.commit()
+    db.refresh(task)
+
+    return task
+
+@router.delete("/{task_id}")
+def delete_task(task_id: int, db: Session = Depends(get_db)):
+    task = db.query(Task).filter(Task.id == task_id).first()
+
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    db.delete(task)
+    db.commit()
+
+    return {"message": "Task deleted successfully"}

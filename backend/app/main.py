@@ -3,12 +3,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import engine, SessionLocal
+from app.routers import router as task_router
 
 app = FastAPI(
     title="DayForge API",
     description="Backend API for the DayForge productivity platform",
     version="1.0.0"
 )
+app.include_router(task_router)
 
 
 # Database session management
