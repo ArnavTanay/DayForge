@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DayForge</title>
+<style>
+:root{
+  --ink:#121614; --panel:#191f1c; --panel-2:#202823; --line:#303a34;
+  --paper:#f5f3ee; --muted:#a6aea7; --soft:#c9cec8; --green:#19c37d;
+  --deep:#0f4a3c; --sand:#e8e3d7; --danger:#d9786e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.sidebar{background:#151b18;border-right:1px solid var(--line);padding:26px 16px 18px;display:flex;flex-direction:column;min-height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 10px 34px}
+.mark{width:25px;height:25px;border:1.5px solid var(--green);border-radius:8px;display:grid;place-items:center;color:var(--green);font-size:14px;font-weight:700}
+.brand-name{font-size:16px;font-weight:650;letter-spacing:-.04em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:1px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#737e76;padding:0 12px;margin:13px 0 8px}
+.nav{width:100%;border:0;background:transparent;color:#aab2ab;text-align:left;padding:10px 12px;border-radius:8px;display:flex;align-items:center;gap:12px;margin:2px 0;font-size:13px;transition:.15s}
+.nav:hover{background:#202823;color:var(--paper)}
+.nav.active{background:#222c26;color:var(--paper)}
+.nav.active .nav-icon{color:var(--green)}
+.nav-icon{width:16px;text-align:center;color:#859087;font-size:15px}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:17px 10px 2px;color:var(--muted);font-size:11px}
+.status-dot{display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%;margin-right:7px;vertical-align:middle}
+.main{min-width:0}
+.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 46px;gap:18px}
+.crumb{color:var(--muted);font-size:12px}
+.top-spacer{flex:1}
+.date{color:var(--muted);font-size:12px}
+.avatar{width:31px;height:31px;border:1px solid #46534a;border-radius:50%;display:grid;place-items:center;color:var(--paper);font-size:11px}
+.content{max-width:1320px;margin:0 auto;padding:43px 46px 60px}
+.eyebrow{font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:.18em;font-weight:650}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.055em;font-weight:580;margin:9px 0 7px}
+.subtitle{color:var(--muted);font-size:13px}
+.header-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:34px;gap:20px}
+.primary{background:var(--green);color:#092318;border:1px solid var(--green);padding:10px 15px;border-radius:7px;font-size:12px;font-weight:700;transition:.15s}
+.primary:hover{filter:brightness(1.07)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--soft);padding:9px 13px;border-radius:7px;font-size:12px}
+.ghost:hover{border-color:#56645a;color:var(--paper)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:34px}
+.stat{padding:17px 18px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:104px}
+.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}
+.stat-value{font-size:27px;font-weight:570;letter-spacing:-.06em;margin-top:10px}
+.stat-note{font-size:10px;color:#7f8b82;margin-top:1px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr);gap:34px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 13px}
+.section-title{font-size:13px;font-weight:650;letter-spacing:-.01em}
+.section-meta{font-size:11px;color:var(--muted)}
+.task-list{border-top:1px solid var(--line)}
+.task{display:flex;align-items:center;gap:13px;padding:14px 4px;border-bottom:1px solid var(--line);min-height:61px}
+.check{width:17px;height:17px;border:1px solid #647168;border-radius:5px;background:transparent;display:grid;place-items:center;color:#092318;font-size:11px;flex:none;padding:0}
+.check.done{background:var(--green);border-color:var(--green)}
+.task-main{min-width:0;flex:1}
+.task-title{font-size:13px;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-title.done{text-decoration:line-through;color:#7d8980}
+.task-meta{font-size:10px;color:var(--muted);margin-top:3px}
+.task-time{font-size:11px;color:#9ba69d;font-variant-numeric:tabular-nums}
+.priority{width:6px;height:6px;border-radius:50%;background:#78847b}
+.priority.high{background:#d9786e}.priority.medium{background:#c4a76a}
+.task-actions{opacity:0;border:0;background:transparent;color:var(--muted);font-size:16px}
+.task:hover .task-actions{opacity:1}
+.right-col{display:flex;flex-direction:column;gap:25px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.focus-label{font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:.15em}
+.focus-title{font-size:17px;line-height:1.35;letter-spacing:-.035em;margin:10px 0 7px}
+.focus-copy{font-size:11px;color:var(--muted)}
+.focus-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;margin-top:17px}
+.progress{height:3px;background:#303a34;border-radius:5px;overflow:hidden;margin-top:14px}
+.progress span{display:block;height:100%;background:var(--green);width:38%}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:17px}
+.day{text-align:center;color:var(--muted);font-size:10px}
+.day b{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;margin:7px auto 0;font-size:11px;font-weight:500;color:var(--soft)}
+.day.today b{background:var(--green);color:#092318;font-weight:700}
+.day.has b{border:1px solid #536158}
+.capture{display:flex;gap:8px;margin-top:12px}
+.capture input{min-width:0;flex:1;background:#141a17;border:1px solid var(--line);border-radius:7px;padding:10px 11px;color:var(--paper);outline:none;font-size:12px}
+.capture input:focus{border-color:#718178}
+.capture button{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--paper);padding:0 13px;font-size:12px}
+.empty{padding:24px 5px;color:var(--muted);font-size:12px}
+.view{display:none}.view.active{display:block}
+.notes-box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:18px}
+.note-input{width:100%;background:transparent;border:0;color:var(--paper);outline:none;resize:vertical;min-height:160px;font:13px/1.7 inherit}
+.modal-backdrop{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.modal-backdrop.show{display:flex}
+.modal{width:min(430px,100%);background:#1a211d;border:1px solid #3a463e;border-radius:12px;padding:22px;box-shadow:0 20px 70px #0008}
+.modal h2{font-size:17px;margin:0 0 18px;letter-spacing:-.03em}
+.field{display:block;margin:13px 0}
+.field span{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
+.field input,.field select{width:100%;background:#121814;border:1px solid var(--line);border-radius:7px;padding:10px;color:var(--paper);outline:none}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.toast{position:fixed;right:22px;bottom:22px;background:#202823;border:1px solid var(--line);border-left:2px solid var(--green);padding:11px 15px;border-radius:7px;color:var(--paper);font-size:12px;z-index:20}
+@media(max-width:950px){.app{grid-template-columns:190px 1fr}.content{padding:32px 26px}.topbar{padding:0 26px}.layout{grid-template-columns:1fr}.right-col{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{min-height:auto;height:auto;padding:12px;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);overflow:auto}.brand{padding:0 8px}.brand-sub,.nav-label,.side-bottom{display:none}.nav{width:auto;white-space:nowrap;padding:9px}.nav span:last-child{display:none}.topbar{height:60px;padding:0 17px}.content{padding:27px 17px}.header-row{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.right-col{display:flex}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="mark">d</div><div><div class="brand-name">dayforge</div><div class="brand-sub">Make the day count</div></div></div>
+    <div class="nav-label">Workspace</div>
+    <button class="nav active" data-view="overview"><span class="nav-icon">⌂</span><span>Overview</span></button>
+    <button class="nav" data-view="myday"><span class="nav-icon">◷</span><span>My day</span></button>
+    <button class="nav" data-view="tasks"><span class="nav-icon">☷</span><span>All tasks</span></button>
+    <button class="nav" data-view="notes"><span class="nav-icon">▤</span><span>Notes</span></button>
+    <div class="nav-label">Insights</div>
+    <button class="nav" data-view="reports"><span class="nav-icon">⌁</span><span>Progress</span></button>
+    <div class="side-bottom"><span class="status-dot"></span>Personal workspace<br><span style="padding-left:13px">Local prototype · v0.2</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><span class="crumb">Workspace&nbsp; / &nbsp;<span id="crumb-current">Overview</span></span><span class="top-spacer"></span><span class="date" id="date"></span><div class="avatar">AT</div></header>
+    <div class="content">
+      <section class="view active" id="overview">
+        <div class="header-row"><div><div class="eyebrow" id="greeting">A little progress, every day</div><h1>Make today count, Arnav.</h1><div class="subtitle" id="full-date">A clear plan is a good place to start.</div></div><button class="primary" id="open-add">＋&nbsp; Add a task</button></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-top"><span>Completed</span><span>↗</span></div><div class="stat-value" id="completed-count">0</div><div class="stat-note">Tasks finished today</div></div>
+          <div class="stat"><div class="stat-top"><span>In progress</span><span>◌</span></div><div class="stat-value" id="pending-count">0</div><div class="stat-note">Still on your list</div></div>
+          <div class="stat"><div class="stat-top"><span>Daily progress</span><span>％</span></div><div class="stat-value" id="progress-count">0%</div><div class="stat-note">A little better each day</div></div>
+          <div class="stat"><div class="stat-top"><span>Focus target</span><span>◷</span></div><div class="stat-value">3h</div><div class="stat-note">Set aside for deep work</div></div>
+        </div>
+        <div class="layout">
+          <div><div class="section-head"><span class="section-title">Today's tasks</span><span class="section-meta" id="task-total">0 tasks</span></div><div class="task-list" id="task-list"></div><div class="section-head" style="margin-top:28px"><span class="section-title">Quick capture</span><span class="section-meta">Get it out of your head</span></div><form class="capture" id="quick-form"><input id="quick-input" placeholder="Write a task and press Enter..." autocomplete="off"><button type="submit">Add</button></form></div>
+          <div class="right-col">
+            <div class="panel"><div class="focus-label">One thing that matters</div><div class="focus-title" id="focus-title">Choose your most important task.</div><div class="focus-copy">Protect a little time for the work that moves you forward.</div><div class="progress"><span id="focus-progress"></span></div><div class="focus-footer"><span class="section-meta">Daily focus</span><span class="section-meta" id="focus-status">Ready when you are</span></div></div>
+            <div class="panel"><div class="section-head"><span class="section-title">This week</span><span class="section-meta">Your rhythm</span></div><div class="week" id="week"></div></div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="myday"><div class="eyebrow">Your day, in focus</div><h1>My day.</h1><div class="subtitle">A manageable list beats a perfect plan.</div><div class="task-list" id="myday-list" style="margin-top:28px"></div></section>
+      <section class="view" id="tasks"><div class="eyebrow">Everything in one place</div><h1>All tasks.</h1><div class="subtitle">Capture it. Prioritise it. Move it forward.</div><div style="margin-top:24px"><button class="primary" id="open-add-2">＋&nbsp; Add a task</button></div><div class="task-list" id="all-list" style="margin-top:18px"></div></section>
+      <section class="view" id="notes"><div class="eyebrow">Your second brain</div><h1>Notes.</h1><div class="subtitle">Keep useful thoughts close.</div><div class="notes-box"><input id="note-title" placeholder="Note title" style="width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0 13px;color:var(--paper);outline:none;font-size:16px"><textarea class="note-input" id="note-body" placeholder="Start writing..."></textarea><div style="display:flex;justify-content:flex-end"><button class="primary" id="save-note">Save note</button></div></div><div id="saved-notes" style="margin-top:18px"></div></section>
+      <section class="view" id="reports"><div class="eyebrow">Small steps add up</div><h1>Progress.</h1><div class="subtitle">A simple view of what you've completed.</div><div class="stats" style="margin-top:28px"><div class="stat"><div class="stat-top">Total tasks</div><div class="stat-value" id="report-total">0</div></div><div class="stat"><div class="stat-top">Completed</div><div class="stat-value" id="report-done">0</div></div><div class="stat"><div class="stat-top">Remaining</div><div class="stat-value" id="report-left">0</div></div><div class="stat"><div class="stat-top">Completion</div><div class="stat-value" id="report-rate">0%</div></div></div></section>
+    </div>
+  </main>
+</div>
+<div class="modal-backdrop" id="modal"><div class="modal"><h2>Add a task</h2><form id="task-form"><label class="field"><span>What needs doing?</span><input id="task-title" required placeholder="e.g. Finish FastAPI CRUD"></label><label class="field"><span>Category</span><select id="task-category"><option>Study</option><option>Programming</option><option>Career</option><option>Project</option><option>Personal</option></select></label><label class="field"><span>Priority</span><select id="task-priority"><option value="high">High</option><option value="medium" selected>Normal</option><option value="low">Low</option></select></label><div class="modal-actions"><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" type="submit">Create task</button></div></form></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const today=new Date();
+const dateKey=today.toISOString().slice(0,10);
+const starter=[
+ {id:1,title:"Revise Python fundamentals",category:"Study",priority:"high",done:false,created:dateKey},
+ {id:2,title:"Build the DayForge backend foundation",category:"Project",priority:"high",done:false,created:dateKey},
+ {id:3,title:"Practise SQL queries",category:"Study",priority:"medium",done:false,created:dateKey},
+ {id:4,title:"Review internship applications",category:"Career",priority:"low",done:true,created:dateKey}
+];
+let state;
+try{state=JSON.parse(localStorage.getItem("dayforge.v2"))||null}catch(e){state=null}
+if(!state)state={tasks:starter,notes:[]};
+const persist=()=>localStorage.setItem("dayforge.v2",JSON.stringify(state));
+const niceDate=today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+$("#date").textContent=today.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+$("#full-date").textContent=niceDate;
+const hour=today.getHours();
+$("#greeting").textContent=hour<12?"A fresh start":"A little progress, every day";
+$("#week").innerHTML=["M","T","W","T","F","S","S"].map((d,i)=>`<div class="day ${i===((today.getDay()+6)%7)?"today":""}"><span>${d}</span><b>${((today.getDate()-((today.getDay()+6)%7)+i+35)%31)+1}</b></div>`).join("");
+function taskMarkup(t){return `<div class="task"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Toggle task">${t.done?"✓":""}</button><div class="task-main"><div class="task-title ${t.done?"done":""}">${escapeHtml(t.title)}</div><div class="task-meta">${escapeHtml(t.category)} · ${t.priority==="high"?"High priority":t.priority==="low"?"Low priority":"Normal priority"}</div></div><span class="priority ${t.priority}"></span><button class="task-actions" data-delete="${t.id}" aria-label="Delete task">×</button></div>`}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+ const tasks=state.tasks,done=tasks.filter(t=>t.done).length,left=tasks.length-done,rate=tasks.length?Math.round(done/tasks.length*100):0;
+ $("#completed-count").textContent=done;$("#pending-count").textContent=left;$("#progress-count").textContent=rate+"%";
+ $("#task-total").textContent=tasks.length+" tasks";
+ $("#task-list").innerHTML=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">Nothing on the list yet. Add one small thing to begin.</div>';
+ $("#myday-list").innerHTML=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">Your day is clear.</div>';
+ $("#all-list").innerHTML=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">No tasks yet.</div>';
+ const focus=tasks.find(t=>!t.done&&t.priority==="high")||tasks.find(t=>!t.done);
+ $("#focus-title").textContent=focus?focus.title:"You've cleared your list. Take a breath.";
+ $("#focus-status").textContent=focus?"Your next meaningful step":"All caught up";
+ $("#focus-progress").style.width=rate+"%";
+ $("#report-total").textContent=tasks.length;$("#report-done").textContent=done;$("#report-left").textContent=left;$("#report-rate").textContent=rate+"%";
+ $("#saved-notes").innerHTML=state.notes.length?state.notes.map((n,i)=>`<div class="panel" style="margin-bottom:10px"><div style="font-weight:600;margin-bottom:6px">${escapeHtml(n.title)}</div><div style="white-space:pre-wrap;color:var(--muted);font-size:12px">${escapeHtml(n.body)}</div><button class="ghost" style="margin-top:12px" data-note-delete="${i}">Delete</button></div>`).join(""):'<div class="section-meta">No saved notes yet.</div>';
+ persist();
+}
+function toast(msg){const el=document.createElement("div");el.className="toast";el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
+function openModal(){$("#modal").classList.add("show");$("#task-title").focus()}
+function closeModal(){$("#modal").classList.remove("show")}
+document.querySelectorAll(".nav").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(n=>n.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$("#"+btn.dataset.view).classList.add("active");$("#crumb-current").textContent=btn.querySelector("span:last-child").textContent}));
+$("#open-add").onclick=openModal;$("#open-add-2").onclick=openModal;$("#cancel").onclick=closeModal;
+$("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
+$("#task-form").addEventListener("submit",e=>{e.preventDefault();state.tasks.unshift({id:Date.now(),title:$("#task-title").value.trim(),category:$("#task-category").value,priority:$("#task-priority").value,done:false,created:dateKey});$("#task-form").reset();closeModal();render();toast("Task added")});
+$("#quick-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#quick-input").value.trim();if(!v)return;state.tasks.unshift({id:Date.now(),title:v,category:"Personal",priority:"medium",done:false,created:dateKey});$("#quick-input").value="";render();toast("Captured")});
+document.addEventListener("click",e=>{const toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]"),noteDel=e.target.closest("[data-note-delete]");if(toggle){const t=state.tasks.find(x=>x.id==toggle.dataset.toggle);if(t)t.done=!t.done;render()}if(del){state.tasks=state.tasks.filter(x=>x.id!=del.dataset.delete);render();toast("Task removed")}if(noteDel){state.notes.splice(+noteDel.dataset.noteDelete,1);render()}});
+$("#save-note").onclick=()=>{const title=$("#note-title").value.trim(),body=$("#note-body").value.trim();if(!title&&!body){toast("Write something first");return}state.notes.unshift({title:title||"Untitled note",body});$("#note-title").value="";$("#note-body").value="";render();toast("Note saved")};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openModal()}if(e.key==="Escape")closeModal()});
+render();
+</script>
+</body>
+</html>
