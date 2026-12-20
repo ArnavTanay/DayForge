@@ -1,11 +1,11 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import TaskCreate, TaskUpdate, TaskResponse
 from app.models import Task
-
-from typing import Literal
+from app.schemas import TaskCreate, TaskResponse, TaskUpdate
 
 router = APIRouter(
     prefix="/tasks",
@@ -13,9 +13,8 @@ router = APIRouter(
 )
 
 
-@router.post("/",status_code=201)
+@router.post("/", response_model=TaskResponse, status_code=201)
 def create_task(task: TaskCreate, db: Session = Depends(get_db)):
-
     new_task = Task(
         title=task.title,
         description=task.description,
@@ -26,13 +25,15 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_task)
 
-    return {
-        "message": "Task created successfully",
-        "task": new_task
-    }
+    return new_task
 
-@router.get("/",response_model=list[TaskResponse])
-def get_tasks(priority: Literal["low","high","medium"] | None = None, completed: bool | None = None, db: Session = Depends(get_db)):
+
+@router.get("/", response_model=list[TaskResponse])
+def get_tasks(
+    priority: Literal["low", "medium", "high"] | None = None,
+    completed: bool | None = None,
+    db: Session = Depends(get_db)
+):
     query = db.query(Task)
 
     if priority is not None:
@@ -43,7 +44,8 @@ def get_tasks(priority: Literal["low","high","medium"] | None = None, completed:
 
     return query.all()
 
-@router.get("/{task_id}",response_model=TaskResponse)
+
+@router.get("/{task_id}", response_model=TaskResponse)
 def get_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(Task).filter(Task.id == task_id).first()
 
@@ -52,7 +54,8 @@ def get_task(task_id: int, db: Session = Depends(get_db)):
 
     return task
 
-@router.put("/{task_id}")
+
+@router.put("/{task_id}", response_model=TaskResponse)
 def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get_db)):
     task = db.query(Task).filter(Task.id == task_id).first()
 
@@ -69,7 +72,8 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
 
     return task
 
-@router.delete("/{task_id}",status_code=204)
+
+@router.delete("/{task_id}", status_code=204)
 def delete_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(Task).filter(Task.id == task_id).first()
 
