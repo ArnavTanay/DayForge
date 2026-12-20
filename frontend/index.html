@@ -4,99 +4,118 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DayForge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#121614; --panel:#191f1c; --panel-2:#202823; --line:#303a34;
-  --paper:#f5f3ee; --muted:#a6aea7; --soft:#c9cec8; --green:#19c37d;
-  --deep:#0f4a3c; --sand:#e8e3d7; --danger:#d9786e;
+  --navy:#0f1b33;--navy-2:#1a2b4f;--mist:#eef1f6;--paper:#fff;--ink:#18203a;--muted:#68728d;--line:#dde2ec;
+  --blue:#3d52d5;--blue-soft:#e6e9fb;--amber:#d99a2b;--amber-soft:#fbefd6;--rose:#c8503f;--side-text:#aab4cf;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--paper);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}
-button,input{font:inherit}
+body{margin:0;background:var(--mist);color:var(--ink);font:14px/1.55 Manrope,ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-.app{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
-.sidebar{background:#151b18;border-right:1px solid var(--line);padding:26px 16px 18px;display:flex;flex-direction:column;min-height:100vh}
-.brand{display:flex;align-items:center;gap:11px;padding:2px 10px 34px}
-.mark{width:25px;height:25px;border:1.5px solid var(--green);border-radius:8px;display:grid;place-items:center;color:var(--green);font-size:14px;font-weight:700}
-.brand-name{font-size:16px;font-weight:650;letter-spacing:-.04em}
-.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:1px}
-.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#737e76;padding:0 12px;margin:13px 0 8px}
-.nav{width:100%;border:0;background:transparent;color:#aab2ab;text-align:left;padding:10px 12px;border-radius:8px;display:flex;align-items:center;gap:12px;margin:2px 0;font-size:13px;transition:.15s}
-.nav:hover{background:#202823;color:var(--paper)}
-.nav.active{background:#222c26;color:var(--paper)}
-.nav.active .nav-icon{color:var(--green)}
-.nav-icon{width:16px;text-align:center;color:#859087;font-size:15px}
-.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:17px 10px 2px;color:var(--muted);font-size:11px}
-.status-dot{display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%;margin-right:7px;vertical-align:middle}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}
+.sidebar{background:var(--navy);color:var(--side-text);padding:28px 16px 20px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px 32px}
+.mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#5a6df0,#3042c2);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:-.04em;color:#fff}
+.brand-sub{font-size:11px;color:#7f8bab}
+.nav-label{font-size:11px;font-weight:700;color:#6c7899;padding:0 12px;margin:18px 0 8px}
+.nav{width:100%;border:0;background:transparent;color:var(--side-text);text-align:left;padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:12px;margin:2px 0;font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.nav:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav.active{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 #8c9bff}
+.nav-icon{width:16px;text-align:center;font-size:15px;color:#8c9bff}
+.side-bottom{margin-top:auto;padding:16px 10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#7f8bab}
 .main{min-width:0}
-.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 46px;gap:18px}
-.crumb{color:var(--muted);font-size:12px}
+.topbar{height:72px;display:flex;align-items:center;padding:0 44px;gap:18px;border-bottom:1px solid var(--line)}
+.crumb{color:var(--muted);font-size:12px;font-weight:600}
+.crumb b{color:var(--ink)}
 .top-spacer{flex:1}
-.date{color:var(--muted);font-size:12px}
-.avatar{width:31px;height:31px;border:1px solid #46534a;border-radius:50%;display:grid;place-items:center;color:var(--paper);font-size:11px}
-.content{max-width:1320px;margin:0 auto;padding:43px 46px 60px}
-.eyebrow{font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:.18em;font-weight:650}
-h1{font-size:32px;line-height:1.15;letter-spacing:-.055em;font-weight:580;margin:9px 0 7px}
-.subtitle{color:var(--muted);font-size:13px}
-.header-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:34px;gap:20px}
-.primary{background:var(--green);color:#092318;border:1px solid var(--green);padding:10px 15px;border-radius:7px;font-size:12px;font-weight:700;transition:.15s}
-.primary:hover{filter:brightness(1.07)}
-.ghost{background:transparent;border:1px solid var(--line);color:var(--soft);padding:9px 13px;border-radius:7px;font-size:12px}
-.ghost:hover{border-color:#56645a;color:var(--paper)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:34px}
-.stat{padding:17px 18px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:104px}
-.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}
-.stat-value{font-size:27px;font-weight:570;letter-spacing:-.06em;margin-top:10px}
-.stat-note{font-size:10px;color:#7f8b82;margin-top:1px}
-.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr);gap:34px}
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 13px}
-.section-title{font-size:13px;font-weight:650;letter-spacing:-.01em}
-.section-meta{font-size:11px;color:var(--muted)}
-.task-list{border-top:1px solid var(--line)}
-.task{display:flex;align-items:center;gap:13px;padding:14px 4px;border-bottom:1px solid var(--line);min-height:61px}
-.check{width:17px;height:17px;border:1px solid #647168;border-radius:5px;background:transparent;display:grid;place-items:center;color:#092318;font-size:11px;flex:none;padding:0}
-.check.done{background:var(--green);border-color:var(--green)}
+.date{color:var(--muted);font-size:12px;font-weight:600}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.content{max-width:1180px;margin:0 auto;padding:40px 44px 64px}
+h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin:0 0 6px}
+.subtitle{color:var(--muted);font-size:14px}
+.header-row{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:28px}
+.primary{background:var(--blue);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:700;transition:background .15s}
+.primary:hover{background:#2f43bd}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600}
+.ghost:hover{border-color:#b9c1d4}
+.hero{background:var(--navy);color:#fff;border-radius:20px;padding:30px 34px;display:flex;align-items:center;justify-content:space-between;gap:28px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-90px;top:-90px;width:300px;height:300px;border-radius:50%;border:1px solid rgba(140,155,255,.22);box-shadow:0 0 0 46px rgba(140,155,255,.05),0 0 0 92px rgba(140,155,255,.03);pointer-events:none}
+.hero-label{font-size:12px;font-weight:700;color:#a9b5ff}
+.hero-title{font-size:26px;line-height:1.25;letter-spacing:-.035em;font-weight:700;margin:8px 0 8px;max-width:560px}
+.hero-copy{color:#9aa6c6;font-size:13px}
+.ring{--p:0;width:112px;height:112px;border-radius:50%;flex:none;background:conic-gradient(#8c9bff calc(var(--p)*1%),rgba(255,255,255,.1) 0);display:grid;place-items:center;position:relative;z-index:1}
+.ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--navy)}
+.ring span{position:relative;font-size:24px;font-weight:800;letter-spacing:-.04em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border:1px solid var(--line);border-radius:14px;margin:18px 0 32px}
+.stat{padding:18px 22px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat-label{font-size:12px;color:var(--muted);font-weight:600}
+.stat-value{font-size:28px;font-weight:800;letter-spacing:-.05em;margin-top:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,.8fr);gap:32px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+.section-title{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.section-meta{font-size:12px;color:var(--muted)}
+.task-list{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+.task{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.check{width:20px;height:20px;border:1.5px solid #b3bcd1;border-radius:50%;background:transparent;display:grid;place-items:center;color:#fff;font-size:11px;flex:none;padding:0}
+.check:hover{border-color:var(--blue)}
+.check.done{background:var(--blue);border-color:var(--blue)}
 .task-main{min-width:0;flex:1}
-.task-title{font-size:13px;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.task-title.done{text-decoration:line-through;color:#7d8980}
-.task-meta{font-size:10px;color:var(--muted);margin-top:3px}
-.task-time{font-size:11px;color:#9ba69d;font-variant-numeric:tabular-nums}
-.priority{width:6px;height:6px;border-radius:50%;background:#78847b}
-.priority.high{background:#d9786e}.priority.medium{background:#c4a76a}
-.task-actions{opacity:0;border:0;background:transparent;color:var(--muted);font-size:16px}
-.task:hover .task-actions{opacity:1}
-.right-col{display:flex;flex-direction:column;gap:25px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
-.focus-label{font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:.15em}
-.focus-title{font-size:17px;line-height:1.35;letter-spacing:-.035em;margin:10px 0 7px}
-.focus-copy{font-size:11px;color:var(--muted)}
-.focus-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;margin-top:17px}
-.progress{height:3px;background:#303a34;border-radius:5px;overflow:hidden;margin-top:14px}
-.progress span{display:block;height:100%;background:var(--green);width:38%}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:17px}
-.day{text-align:center;color:var(--muted);font-size:10px}
-.day b{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;margin:7px auto 0;font-size:11px;font-weight:500;color:var(--soft)}
-.day.today b{background:var(--green);color:#092318;font-weight:700}
-.day.has b{border:1px solid #536158}
+.task-title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-title.done{text-decoration:line-through;color:#98a1b8;font-weight:500}
+.chips{display:flex;gap:6px;margin-top:5px}
+.chip{font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--mist);color:var(--muted)}
+.chip.high{background:var(--amber-soft);color:#8a5d0c}
+.chip.low{background:var(--blue-soft);color:#3444a8}
+.task-actions{opacity:0;border:0;background:transparent;color:var(--muted);font-size:18px;border-radius:6px}
+.task:hover .task-actions,.task-actions:focus-visible{opacity:1}
+.task-actions:hover{color:var(--rose)}
+.right-col{display:flex;flex-direction:column;gap:24px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.day{text-align:center;color:var(--muted);font-size:11px;font-weight:600}
+.day b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;margin:6px auto 0;font-size:12px;font-weight:600;color:var(--ink)}
+.day.today b{background:var(--navy);color:#fff}
 .capture{display:flex;gap:8px;margin-top:12px}
-.capture input{min-width:0;flex:1;background:#141a17;border:1px solid var(--line);border-radius:7px;padding:10px 11px;color:var(--paper);outline:none;font-size:12px}
-.capture input:focus{border-color:#718178}
-.capture button{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--paper);padding:0 13px;font-size:12px}
-.empty{padding:24px 5px;color:var(--muted);font-size:12px}
+.capture input{min-width:0;flex:1;background:var(--mist);border:1px solid transparent;border-radius:10px;padding:10px 12px;font-size:13px}
+.capture input:focus{outline:0;border-color:var(--blue);background:#fff}
+.capture button{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:13px;font-weight:700}
+.empty{padding:22px 0;color:var(--muted);font-size:13px}
 .view{display:none}.view.active{display:block}
-.notes-box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:18px}
-.note-input{width:100%;background:transparent;border:0;color:var(--paper);outline:none;resize:vertical;min-height:160px;font:13px/1.7 inherit}
-.modal-backdrop{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.notes-box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:22px}
+.note-title{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:6px 0 14px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.note-input{width:100%;background:transparent;border:0;resize:vertical;min-height:150px;margin:12px 0;line-height:1.7}
+.note-title:focus,.note-input:focus{outline:0}
+.chat{background:var(--paper);border:1px solid var(--line);border-radius:18px;margin-top:22px;display:flex;flex-direction:column;height:min(560px,calc(100vh - 290px));min-height:380px}
+.msgs{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:78%;padding:11px 15px;border-radius:16px;font-size:14px;white-space:pre-wrap}
+.msg.ai{background:var(--mist);border-bottom-left-radius:5px;align-self:flex-start}
+.msg.me{background:var(--navy);color:#fff;border-bottom-right-radius:5px;align-self:flex-end}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;padding:0 22px 14px}
+.suggest button{background:var(--blue-soft);color:#3444a8;border:0;border-radius:99px;padding:7px 14px;font-size:12px;font-weight:700}
+.suggest button:hover{background:#d6dbf8}
+.chat-form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+.chat-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--mist)}
+.chat-form input:focus{outline:0;border-color:var(--blue);background:#fff}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,27,51,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 .modal-backdrop.show{display:flex}
-.modal{width:min(430px,100%);background:#1a211d;border:1px solid #3a463e;border-radius:12px;padding:22px;box-shadow:0 20px 70px #0008}
-.modal h2{font-size:17px;margin:0 0 18px;letter-spacing:-.03em}
-.field{display:block;margin:13px 0}
-.field span{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
-.field input,.field select{width:100%;background:#121814;border:1px solid var(--line);border-radius:7px;padding:10px;color:var(--paper);outline:none}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
-.toast{position:fixed;right:22px;bottom:22px;background:#202823;border:1px solid var(--line);border-left:2px solid var(--green);padding:11px 15px;border-radius:7px;color:var(--paper);font-size:12px;z-index:20}
-@media(max-width:950px){.app{grid-template-columns:190px 1fr}.content{padding:32px 26px}.topbar{padding:0 26px}.layout{grid-template-columns:1fr}.right-col{display:grid;grid-template-columns:1fr 1fr}}
-@media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{min-height:auto;height:auto;padding:12px;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);overflow:auto}.brand{padding:0 8px}.brand-sub,.nav-label,.side-bottom{display:none}.nav{width:auto;white-space:nowrap;padding:9px}.nav span:last-child{display:none}.topbar{height:60px;padding:0 17px}.content{padding:27px 17px}.header-row{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.right-col{display:flex}h1{font-size:28px}}
+.modal{width:min(440px,100%);background:#fff;border-radius:18px;padding:26px;box-shadow:0 24px 70px rgba(15,27,51,.35)}
+.modal h2{font-size:20px;margin:0 0 16px;letter-spacing:-.03em}
+.field{display:block;margin:14px 0}
+.field span{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--mist);border:1px solid transparent;border-radius:10px;padding:11px 12px}
+.field input:focus,.field select:focus{outline:0;border-color:var(--blue);background:#fff}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;z-index:20}
+@media(max-width:950px){.app{grid-template-columns:200px 1fr}.content,.topbar{padding-left:26px;padding-right:26px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{height:auto;position:static;padding:12px;flex-direction:row;align-items:center;overflow:auto}.brand{padding:0 8px}.brand-sub,.nav-label,.side-bottom{display:none}.nav{width:auto;white-space:nowrap;padding:9px}.nav span:last-child{display:none}.topbar{height:58px;padding:0 17px}.content{padding:26px 17px}.header-row{flex-direction:column;align-items:flex-start}.hero{padding:24px}.ring{width:84px;height:84px}h1{font-size:28px}.msg{max-width:90%}}
 </style>
 </head>
 <body>
@@ -110,35 +129,40 @@ h1{font-size:32px;line-height:1.15;letter-spacing:-.055em;font-weight:580;margin
     <button class="nav" data-view="notes"><span class="nav-icon">▤</span><span>Notes</span></button>
     <div class="nav-label">Insights</div>
     <button class="nav" data-view="reports"><span class="nav-icon">⌁</span><span>Progress</span></button>
-    <div class="side-bottom"><span class="status-dot"></span>Personal workspace<br><span style="padding-left:13px">Local prototype · v0.2</span></div>
+    <button class="nav" data-view="assistant"><span class="nav-icon">✦</span><span>Assistant</span></button>
+    <div class="side-bottom">Local prototype, v0.3</div>
   </aside>
   <main class="main">
-    <header class="topbar"><span class="crumb">Workspace&nbsp; / &nbsp;<span id="crumb-current">Overview</span></span><span class="top-spacer"></span><span class="date" id="date"></span><div class="avatar">AT</div></header>
+    <header class="topbar"><span class="crumb">Workspace / <b id="crumb-current">Overview</b></span><span class="top-spacer"></span><span class="date" id="date"></span><div class="avatar">AT</div></header>
     <div class="content">
       <section class="view active" id="overview">
-        <div class="header-row"><div><div class="eyebrow" id="greeting">A little progress, every day</div><h1>Make today count, Arnav.</h1><div class="subtitle" id="full-date">A clear plan is a good place to start.</div></div><button class="primary" id="open-add">＋&nbsp; Add a task</button></div>
+        <div class="header-row"><div><h1 id="greeting">Hello, Arnav</h1><div class="subtitle" id="full-date"></div></div><button class="primary" id="open-add">Add task</button></div>
+        <div class="hero"><div><div class="hero-label">Your focus right now</div><div class="hero-title" id="focus-title">Choose your most important task.</div><div class="hero-copy" id="focus-status">Ready when you are</div></div><div class="ring" id="ring"><span id="progress-count">0%</span></div></div>
         <div class="stats">
-          <div class="stat"><div class="stat-top"><span>Completed</span><span>↗</span></div><div class="stat-value" id="completed-count">0</div><div class="stat-note">Tasks finished today</div></div>
-          <div class="stat"><div class="stat-top"><span>In progress</span><span>◌</span></div><div class="stat-value" id="pending-count">0</div><div class="stat-note">Still on your list</div></div>
-          <div class="stat"><div class="stat-top"><span>Daily progress</span><span>％</span></div><div class="stat-value" id="progress-count">0%</div><div class="stat-note">A little better each day</div></div>
-          <div class="stat"><div class="stat-top"><span>Focus target</span><span>◷</span></div><div class="stat-value">3h</div><div class="stat-note">Set aside for deep work</div></div>
+          <div class="stat"><div class="stat-label">Completed</div><div class="stat-value" id="completed-count">0</div></div>
+          <div class="stat"><div class="stat-label">Still to do</div><div class="stat-value" id="pending-count">0</div></div>
+          <div class="stat"><div class="stat-label">High priority open</div><div class="stat-value" id="high-count">0</div></div>
+          <div class="stat"><div class="stat-label">Focus target</div><div class="stat-value">3h</div></div>
         </div>
         <div class="layout">
-          <div><div class="section-head"><span class="section-title">Today's tasks</span><span class="section-meta" id="task-total">0 tasks</span></div><div class="task-list" id="task-list"></div><div class="section-head" style="margin-top:28px"><span class="section-title">Quick capture</span><span class="section-meta">Get it out of your head</span></div><form class="capture" id="quick-form"><input id="quick-input" placeholder="Write a task and press Enter..." autocomplete="off"><button type="submit">Add</button></form></div>
+          <div><div class="section-head"><span class="section-title">Today's tasks</span><span class="section-meta" id="task-total">0 tasks</span></div><div class="task-list" id="task-list"></div></div>
           <div class="right-col">
-            <div class="panel"><div class="focus-label">One thing that matters</div><div class="focus-title" id="focus-title">Choose your most important task.</div><div class="focus-copy">Protect a little time for the work that moves you forward.</div><div class="progress"><span id="focus-progress"></span></div><div class="focus-footer"><span class="section-meta">Daily focus</span><span class="section-meta" id="focus-status">Ready when you are</span></div></div>
-            <div class="panel"><div class="section-head"><span class="section-title">This week</span><span class="section-meta">Your rhythm</span></div><div class="week" id="week"></div></div>
+            <div class="panel"><div class="section-head" style="margin:0"><span class="section-title">This week</span></div><div class="week" id="week"></div></div>
+            <div class="panel"><span class="section-title">Quick capture</span><form class="capture" id="quick-form"><input id="quick-input" placeholder="Write a task, press Enter" autocomplete="off" aria-label="Quick task"><button type="submit">Add</button></form></div>
           </div>
         </div>
       </section>
-      <section class="view" id="myday"><div class="eyebrow">Your day, in focus</div><h1>My day.</h1><div class="subtitle">A manageable list beats a perfect plan.</div><div class="task-list" id="myday-list" style="margin-top:28px"></div></section>
-      <section class="view" id="tasks"><div class="eyebrow">Everything in one place</div><h1>All tasks.</h1><div class="subtitle">Capture it. Prioritise it. Move it forward.</div><div style="margin-top:24px"><button class="primary" id="open-add-2">＋&nbsp; Add a task</button></div><div class="task-list" id="all-list" style="margin-top:18px"></div></section>
-      <section class="view" id="notes"><div class="eyebrow">Your second brain</div><h1>Notes.</h1><div class="subtitle">Keep useful thoughts close.</div><div class="notes-box"><input id="note-title" placeholder="Note title" style="width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0 13px;color:var(--paper);outline:none;font-size:16px"><textarea class="note-input" id="note-body" placeholder="Start writing..."></textarea><div style="display:flex;justify-content:flex-end"><button class="primary" id="save-note">Save note</button></div></div><div id="saved-notes" style="margin-top:18px"></div></section>
-      <section class="view" id="reports"><div class="eyebrow">Small steps add up</div><h1>Progress.</h1><div class="subtitle">A simple view of what you've completed.</div><div class="stats" style="margin-top:28px"><div class="stat"><div class="stat-top">Total tasks</div><div class="stat-value" id="report-total">0</div></div><div class="stat"><div class="stat-top">Completed</div><div class="stat-value" id="report-done">0</div></div><div class="stat"><div class="stat-top">Remaining</div><div class="stat-value" id="report-left">0</div></div><div class="stat"><div class="stat-top">Completion</div><div class="stat-value" id="report-rate">0%</div></div></div></section>
+      <section class="view" id="myday"><h1>My day</h1><div class="subtitle">A manageable list beats a perfect plan.</div><div class="task-list" id="myday-list" style="margin-top:26px"></div></section>
+      <section class="view" id="tasks"><div class="header-row"><div><h1>All tasks</h1><div class="subtitle">Capture it, rank it, move it forward.</div></div><button class="primary" id="open-add-2">Add task</button></div><div class="task-list" id="all-list"></div></section>
+      <section class="view" id="notes"><h1>Notes</h1><div class="subtitle">Keep useful thoughts close.</div><div class="notes-box"><input class="note-title" id="note-title" placeholder="Note title" aria-label="Note title"><textarea class="note-input" id="note-body" placeholder="Start writing" aria-label="Note body"></textarea><div style="display:flex;justify-content:flex-end"><button class="primary" id="save-note">Save note</button></div></div><div id="saved-notes" style="margin-top:18px"></div></section>
+      <section class="view" id="reports"><h1>Progress</h1><div class="subtitle">What you've finished so far.</div><div class="stats" style="margin-top:26px"><div class="stat"><div class="stat-label">Total tasks</div><div class="stat-value" id="report-total">0</div></div><div class="stat"><div class="stat-label">Completed</div><div class="stat-value" id="report-done">0</div></div><div class="stat"><div class="stat-label">Remaining</div><div class="stat-value" id="report-left">0</div></div><div class="stat"><div class="stat-label">Completion</div><div class="stat-value" id="report-rate">0%</div></div></div></section>
+      <section class="view" id="assistant"><h1>Assistant</h1><div class="subtitle">Ask about your day. Not connected to a model yet.</div>
+        <div class="chat"><div class="msgs" id="msgs" aria-live="polite"></div><div class="suggest" id="suggest"><button type="button">Plan my day</button><button type="button">What should I focus on?</button><button type="button">Summarise my progress</button></div><form class="chat-form" id="chat-form"><input id="chat-input" placeholder="Ask DayForge anything" autocomplete="off" aria-label="Message the assistant"><button class="primary" type="submit">Send</button></form></div>
+      </section>
     </div>
   </main>
 </div>
-<div class="modal-backdrop" id="modal"><div class="modal"><h2>Add a task</h2><form id="task-form"><label class="field"><span>What needs doing?</span><input id="task-title" required placeholder="e.g. Finish FastAPI CRUD"></label><label class="field"><span>Category</span><select id="task-category"><option>Study</option><option>Programming</option><option>Career</option><option>Project</option><option>Personal</option></select></label><label class="field"><span>Priority</span><select id="task-priority"><option value="high">High</option><option value="medium" selected>Normal</option><option value="low">Low</option></select></label><div class="modal-actions"><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" type="submit">Create task</button></div></form></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">Add a task</h2><form id="task-form"><label class="field"><span>What needs doing?</span><input id="task-title" required placeholder="e.g. Finish FastAPI CRUD"></label><label class="field"><span>Category</span><select id="task-category"><option>Study</option><option>Programming</option><option>Career</option><option>Project</option><option>Personal</option></select></label><label class="field"><span>Priority</span><select id="task-priority"><option value="high">High</option><option value="medium" selected>Normal</option><option value="low">Low</option></select></label><div class="modal-actions"><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" type="submit">Create task</button></div></form></div></div>
 <script>
 const $=s=>document.querySelector(s);
 const today=new Date();
@@ -152,42 +176,55 @@ const starter=[
 let state;
 try{state=JSON.parse(localStorage.getItem("dayforge.v2"))||null}catch(e){state=null}
 if(!state)state={tasks:starter,notes:[]};
-const persist=()=>localStorage.setItem("dayforge.v2",JSON.stringify(state));
-const niceDate=today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-$("#date").textContent=today.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-$("#full-date").textContent=niceDate;
+const persist=()=>{try{localStorage.setItem("dayforge.v2",JSON.stringify(state))}catch(e){}};
+const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hour=today.getHours();
-$("#greeting").textContent=hour<12?"A fresh start":"A little progress, every day";
-$("#week").innerHTML=["M","T","W","T","F","S","S"].map((d,i)=>`<div class="day ${i===((today.getDay()+6)%7)?"today":""}"><span>${d}</span><b>${((today.getDate()-((today.getDay()+6)%7)+i+35)%31)+1}</b></div>`).join("");
-function taskMarkup(t){return `<div class="task"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Toggle task">${t.done?"✓":""}</button><div class="task-main"><div class="task-title ${t.done?"done":""}">${escapeHtml(t.title)}</div><div class="task-meta">${escapeHtml(t.category)} · ${t.priority==="high"?"High priority":t.priority==="low"?"Low priority":"Normal priority"}</div></div><span class="priority ${t.priority}"></span><button class="task-actions" data-delete="${t.id}" aria-label="Delete task">×</button></div>`}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("#greeting").textContent=(hour<12?"Good morning":hour<17?"Good afternoon":"Good evening")+", Arnav";
+$("#full-date").textContent=today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+$("#date").textContent=today.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const offset=(today.getDay()+6)%7;
+$("#week").innerHTML=["M","T","W","T","F","S","S"].map((d,i)=>{const x=new Date(today);x.setDate(today.getDate()-offset+i);return `<div class="day ${i===offset?"today":""}"><span>${d}</span><b>${x.getDate()}</b></div>`}).join("");
+const prioLabel={high:"High",medium:"Normal",low:"Low"};
+function taskMarkup(t){return `<div class="task"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Mark task ${t.done?"not done":"done"}">${t.done?"✓":""}</button><div class="task-main"><div class="task-title ${t.done?"done":""}">${escapeHtml(t.title)}</div><div class="chips"><span class="chip">${escapeHtml(t.category)}</span><span class="chip ${t.priority}">${prioLabel[t.priority]||"Normal"}</span></div></div><button class="task-actions" data-delete="${t.id}" aria-label="Delete task">×</button></div>`}
 function render(){
  const tasks=state.tasks,done=tasks.filter(t=>t.done).length,left=tasks.length-done,rate=tasks.length?Math.round(done/tasks.length*100):0;
  $("#completed-count").textContent=done;$("#pending-count").textContent=left;$("#progress-count").textContent=rate+"%";
- $("#task-total").textContent=tasks.length+" tasks";
- $("#task-list").innerHTML=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">Nothing on the list yet. Add one small thing to begin.</div>';
- $("#myday-list").innerHTML=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">Your day is clear.</div>';
- $("#all-list").innerHTML=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">No tasks yet.</div>';
+ $("#high-count").textContent=tasks.filter(t=>!t.done&&t.priority==="high").length;
+ $("#ring").style.setProperty("--p",rate);
+ $("#task-total").textContent=tasks.length+(tasks.length===1?" task":" tasks");
+ const list=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">Nothing here yet. Add one small task to begin.</div>';
+ $("#task-list").innerHTML=list;$("#myday-list").innerHTML=list;$("#all-list").innerHTML=list;
  const focus=tasks.find(t=>!t.done&&t.priority==="high")||tasks.find(t=>!t.done);
  $("#focus-title").textContent=focus?focus.title:"You've cleared your list. Take a breath.";
- $("#focus-status").textContent=focus?"Your next meaningful step":"All caught up";
- $("#focus-progress").style.width=rate+"%";
+ $("#focus-status").textContent=focus?"Start here, then tick it off.":"All caught up";
  $("#report-total").textContent=tasks.length;$("#report-done").textContent=done;$("#report-left").textContent=left;$("#report-rate").textContent=rate+"%";
- $("#saved-notes").innerHTML=state.notes.length?state.notes.map((n,i)=>`<div class="panel" style="margin-bottom:10px"><div style="font-weight:600;margin-bottom:6px">${escapeHtml(n.title)}</div><div style="white-space:pre-wrap;color:var(--muted);font-size:12px">${escapeHtml(n.body)}</div><button class="ghost" style="margin-top:12px" data-note-delete="${i}">Delete</button></div>`).join(""):'<div class="section-meta">No saved notes yet.</div>';
+ $("#saved-notes").innerHTML=state.notes.length?state.notes.map((n,i)=>`<div class="panel" style="margin-bottom:10px"><div style="font-weight:700;margin-bottom:6px">${escapeHtml(n.title)}</div><div style="white-space:pre-wrap;color:var(--muted);font-size:13px">${escapeHtml(n.body)}</div><button class="ghost" style="margin-top:12px" data-note-delete="${i}">Delete note</button></div>`).join(""):'<div class="section-meta">No saved notes yet.</div>';
  persist();
 }
 function toast(msg){const el=document.createElement("div");el.className="toast";el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
 function openModal(){$("#modal").classList.add("show");$("#task-title").focus()}
 function closeModal(){$("#modal").classList.remove("show")}
+function addTask(title,category,priority){state.tasks.unshift({id:Date.now(),title,category,priority,done:false,created:dateKey})}
 document.querySelectorAll(".nav").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(n=>n.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$("#"+btn.dataset.view).classList.add("active");$("#crumb-current").textContent=btn.querySelector("span:last-child").textContent}));
 $("#open-add").onclick=openModal;$("#open-add-2").onclick=openModal;$("#cancel").onclick=closeModal;
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
-$("#task-form").addEventListener("submit",e=>{e.preventDefault();state.tasks.unshift({id:Date.now(),title:$("#task-title").value.trim(),category:$("#task-category").value,priority:$("#task-priority").value,done:false,created:dateKey});$("#task-form").reset();closeModal();render();toast("Task added")});
-$("#quick-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#quick-input").value.trim();if(!v)return;state.tasks.unshift({id:Date.now(),title:v,category:"Personal",priority:"medium",done:false,created:dateKey});$("#quick-input").value="";render();toast("Captured")});
+$("#task-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#task-title").value.trim();if(!v)return;addTask(v,$("#task-category").value,$("#task-priority").value);$("#task-form").reset();closeModal();render();toast("Task added")});
+$("#quick-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#quick-input").value.trim();if(!v)return;addTask(v,"Personal","medium");$("#quick-input").value="";render();toast("Task added")});
 document.addEventListener("click",e=>{const toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]"),noteDel=e.target.closest("[data-note-delete]");if(toggle){const t=state.tasks.find(x=>x.id==toggle.dataset.toggle);if(t)t.done=!t.done;render()}if(del){state.tasks=state.tasks.filter(x=>x.id!=del.dataset.delete);render();toast("Task removed")}if(noteDel){state.notes.splice(+noteDel.dataset.noteDelete,1);render()}});
 $("#save-note").onclick=()=>{const title=$("#note-title").value.trim(),body=$("#note-body").value.trim();if(!title&&!body){toast("Write something first");return}state.notes.unshift({title:title||"Untitled note",body});$("#note-title").value="";$("#note-body").value="";render();toast("Note saved")};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openModal()}if(e.key==="Escape")closeModal()});
-render();
+
+/* Assistant: UI only. Replace askAssistant() with a fetch to your backend later. */
+const chat=[{role:"ai",text:"Hi Arnav. I'm not connected to a model yet. Once the DayForge backend has a chat endpoint, I'll help you plan your day here."}];
+async function askAssistant(text){
+  // FUTURE: const r=await fetch("http://127.0.0.1:8003/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}); return (await r.json()).reply;
+  return "The assistant isn't connected yet, so I can't answer \""+text+"\" for now.";
+}
+function renderChat(){const box=$("#msgs");box.innerHTML=chat.map(m=>`<div class="msg ${m.role==="me"?"me":"ai"}">${escapeHtml(m.text)}</div>`).join("");box.scrollTop=box.scrollHeight}
+async function sendChat(text){text=text.trim();if(!text)return;chat.push({role:"me",text});renderChat();let reply;try{reply=await askAssistant(text)}catch(e){reply="Couldn't reach the assistant. Check that the backend is running."}chat.push({role:"ai",text:reply});renderChat()}
+$("#chat-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#chat-input").value;$("#chat-input").value="";sendChat(v)});
+$("#suggest").addEventListener("click",e=>{const b=e.target.closest("button");if(b)sendChat(b.textContent)});
+render();renderChat();
 </script>
 </body>
 </html>

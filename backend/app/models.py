@@ -36,6 +36,8 @@ class Task(Base):
 
     priority = Column(String(20), default="medium")
 
+    category = Column(String(50), nullable=False, server_default="Personal")
+
     due_date = Column(DateTime(timezone=True), nullable=True)
 
     goal_id = Column(

@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+Category = Literal["Study", "Programming", "Career", "Project", "Personal"]
+
 
 class TaskCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -10,6 +12,7 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     priority: Literal["low", "medium", "high"] = "medium"
+    category: Category = "Personal"
     due_date: datetime | None = None
     goal_id: int | None = None
 
@@ -20,11 +23,12 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     priority: Literal["low", "medium", "high"] | None = None
+    category: Category | None = None
     completed: bool | None = None
     due_date: datetime | None = None
     goal_id: int | None = None
 
-    @field_validator("title", "priority", "completed")
+    @field_validator("title", "priority", "category", "completed")
     @classmethod
     def not_null(cls, value):
         if value is None:
@@ -38,6 +42,7 @@ class TaskResponse(BaseModel):
     description: str | None
     completed: bool | None
     priority: str
+    category: str
     due_date: datetime | None
     goal_id: int | None
     created_at: datetime
@@ -78,6 +83,7 @@ class GoalResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
 
 class GoalProgress(BaseModel):
     goal_id: int
