@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Task
+from app.models import Goal, Task
 from app.schemas import TaskCreate, TaskResponse, TaskUpdate
 
 router = APIRouter(
@@ -13,13 +13,26 @@ router = APIRouter(
 )
 
 
+def ensure_goal_exists(db: Session, goal_id: int | None):
+    if goal_id is None:
+        return
+
+    goal = db.query(Goal).filter(Goal.id == goal_id).first()
+
+    if goal is None:
+        raise HTTPException(status_code=404, detail="Goal not found")
+
+
 @router.post("/", response_model=TaskResponse, status_code=201)
 def create_task(task: TaskCreate, db: Session = Depends(get_db)):
+    ensure_goal_exists(db, task.goal_id)
+
     new_task = Task(
         title=task.title,
         description=task.description,
         priority=task.priority,
-        due_date=task.due_date
+        due_date=task.due_date,
+        goal_id=task.goal_id
     )
 
     db.add(new_task)
@@ -33,6 +46,7 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
 def get_tasks(
     priority: Literal["low", "medium", "high"] | None = None,
     completed: bool | None = None,
+    goal_id: int | None = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Task)
@@ -42,6 +56,9 @@ def get_tasks(
 
     if completed is not None:
         query = query.filter(Task.completed == completed)
+
+    if goal_id is not None:
+        query = query.filter(Task.goal_id == goal_id)
 
     return query.all()
 
@@ -64,6 +81,9 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
         raise HTTPException(status_code=404, detail="Task not found")
 
     changes = task_update.model_dump(exclude_unset=True)
+
+    if "goal_id" in changes:
+        ensure_goal_exists(db, changes["goal_id"])
 
     for field, value in changes.items():
         setattr(task, field, value)

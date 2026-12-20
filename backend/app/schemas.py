@@ -11,6 +11,7 @@ class TaskCreate(BaseModel):
     description: str | None = None
     priority: Literal["low", "medium", "high"] = "medium"
     due_date: datetime | None = None
+    goal_id: int | None = None
 
 
 class TaskUpdate(BaseModel):
@@ -21,6 +22,7 @@ class TaskUpdate(BaseModel):
     priority: Literal["low", "medium", "high"] | None = None
     completed: bool | None = None
     due_date: datetime | None = None
+    goal_id: int | None = None
 
     @field_validator("title", "priority", "completed")
     @classmethod
@@ -37,6 +39,7 @@ class TaskResponse(BaseModel):
     completed: bool | None
     priority: str
     due_date: datetime | None
+    goal_id: int | None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -75,3 +78,10 @@ class GoalResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class GoalProgress(BaseModel):
+    goal_id: int
+    title: str
+    total_tasks: int
+    completed_tasks: int
+    percent: float

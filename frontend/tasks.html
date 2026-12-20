@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DayForge - Tasks</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    ul { padding: 0; }
+    li { list-style: none; padding: 10px 0; border-bottom: 1px solid #ddd; }
+    .done { text-decoration: line-through; color: #888; }
+    .meta { font-size: 12px; color: #666; }
+    .error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>DayForge</h1>
+  <p id="status">Loading...</p>
+  <ul id="task-list"></ul>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8003";
+
+    async function loadTasks() {
+      const status = document.getElementById("status");
+      const list = document.getElementById("task-list");
+
+      try {
+        const response = await fetch(`${API_BASE}/tasks/`);
+
+        if (!response.ok) {
+          throw new Error("Server returned " + response.status);
+        }
+
+        const tasks = await response.json();
+
+        list.replaceChildren();
+        status.textContent = tasks.length === 0 ? "No tasks yet." : tasks.length + " task(s)";
+
+        tasks.forEach((task) => {
+          const item = document.createElement("li");
+
+          const title = document.createElement("div");
+          title.textContent = task.title;
+          if (task.completed) {
+            title.className = "done";
+          }
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = "priority: " + task.priority;
+
+          item.append(title, meta);
+          list.append(item);
+        });
+      } catch (error) {
+        status.textContent = "Could not load tasks: " + error.message;
+        status.className = "error";
+      }
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>

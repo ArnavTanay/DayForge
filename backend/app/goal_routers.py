@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Goal
-from app.schemas import GoalCreate, GoalResponse, GoalUpdate
+from app.models import Goal, Task
+from app.schemas import GoalCreate, GoalProgress, GoalResponse, GoalUpdate
 
 router = APIRouter(
     prefix="/goals",
@@ -44,6 +45,36 @@ def get_goal(goal_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Goal not found")
 
     return goal
+
+
+@router.get("/{goal_id}/progress", response_model=GoalProgress)
+def get_goal_progress(goal_id: int, db: Session = Depends(get_db)):
+    goal = db.query(Goal).filter(Goal.id == goal_id).first()
+
+    if goal is None:
+        raise HTTPException(status_code=404, detail="Goal not found")
+
+    total = (
+        db.query(func.count(Task.id))
+        .filter(Task.goal_id == goal_id)
+        .scalar()
+    )
+
+    done = (
+        db.query(func.count(Task.id))
+        .filter(Task.goal_id == goal_id, Task.completed.is_(True))
+        .scalar()
+    )
+
+    percent = round(done / total * 100, 1) if total > 0 else 0.0
+
+    return {
+        "goal_id": goal.id,
+        "title": goal.title,
+        "total_tasks": total,
+        "completed_tasks": done,
+        "percent": percent
+    }
 
 
 @router.put("/{goal_id}", response_model=GoalResponse)
