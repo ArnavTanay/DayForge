@@ -5,6 +5,8 @@ from app.database import get_db
 from app.schemas import TaskCreate, TaskUpdate
 from app.models import Task
 
+from typing import Literal
+
 router = APIRouter(
     prefix="/tasks",
     tags=["Tasks"]
@@ -30,7 +32,7 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
     }
 
 @router.get("/")
-def get_tasks(priority: str | None = None, completed: bool | None = None, db: Session = Depends(get_db)):
+def get_tasks(priority: Literal["low","high","medium"] | None = None, completed: bool | None = None, db: Session = Depends(get_db)):
     query = db.query(Task)
 
     if priority is not None:
