@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.goal_routers import router as goal_router
 from app.routers import router as task_router
 
 app = FastAPI(
@@ -12,6 +13,7 @@ app = FastAPI(
     version="1.0.0"
 )
 app.include_router(task_router)
+app.include_router(goal_router)
 
 
 # Root endpoint

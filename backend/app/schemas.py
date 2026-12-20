@@ -40,3 +40,38 @@ class TaskResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class GoalCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+    target_date: datetime | None = None
+
+
+class GoalUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    completed: bool | None = None
+    target_date: datetime | None = None
+
+    @field_validator("title", "completed")
+    @classmethod
+    def not_null(cls, value):
+        if value is None:
+            raise ValueError("this field cannot be null")
+        return value
+
+
+class GoalResponse(BaseModel):
+    id: int
+    title: str
+    description: str | None
+    completed: bool | None
+    target_date: datetime | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
