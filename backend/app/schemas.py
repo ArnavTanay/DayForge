@@ -1,5 +1,9 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, ConfigDict
 from typing import Literal
+from datetime import datetime
+from typing import Literal
+
+
 
 class TaskCreate(BaseModel):
     title: str
@@ -20,3 +24,14 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     priority: Literal["low", "medium", "high"] | None = None
     completed: bool | None = None
+
+class TaskResponse(BaseModel):
+    id: int
+    title: str
+    description: str | None
+    completed: bool | None
+    priority: str
+    due_date: datetime | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

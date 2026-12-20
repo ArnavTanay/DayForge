@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import TaskCreate, TaskUpdate
+from app.schemas import TaskCreate, TaskUpdate, TaskResponse
 from app.models import Task
 
 from typing import Literal
@@ -31,7 +31,7 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
         "task": new_task
     }
 
-@router.get("/")
+@router.get("/",response_model=list[TaskResponse])
 def get_tasks(priority: Literal["low","high","medium"] | None = None, completed: bool | None = None, db: Session = Depends(get_db)):
     query = db.query(Task)
 
@@ -43,7 +43,7 @@ def get_tasks(priority: Literal["low","high","medium"] | None = None, completed:
 
     return query.all()
 
-@router.get("/{task_id}")
+@router.get("/{task_id}",response_model=TaskResponse)
 def get_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(Task).filter(Task.id == task_id).first()
 
