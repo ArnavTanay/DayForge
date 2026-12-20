@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Depends
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -35,8 +36,11 @@ def health_check(db: Session = Depends(get_db)):
         }
 
     except Exception:
-        return {
-            "status": "unhealthy",
-            "backend": "running",
-            "database": "disconnected"
-        }
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "backend": "running",
+                "database": "disconnected"
+            }
+        )

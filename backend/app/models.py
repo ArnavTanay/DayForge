@@ -1,9 +1,26 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
 from sqlalchemy.sql import func
 
 from app.database import Base
-from datetime import datetime
-from pydantic import BaseModel, ConfigDict, field_validator
+
+
+class Goal(Base):
+    __tablename__ = "goals"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    title = Column(String(200), nullable=False)
+
+    description = Column(String, nullable=True)
+
+    completed = Column(Boolean, default=False)
+
+    target_date = Column(DateTime(timezone=True), nullable=True)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
 
 
 class Task(Base):
@@ -21,18 +38,14 @@ class Task(Base):
 
     due_date = Column(DateTime(timezone=True), nullable=True)
 
+    goal_id = Column(
+        Integer,
+        ForeignKey("goals.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True
+    )
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
     )
-
-class TaskResponse(BaseModel):
-    id: int
-    title: str
-    description: str | None
-    completed: bool | None
-    priority: str
-    due_date: datetime | None
-    created_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
