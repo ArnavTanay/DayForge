@@ -11,7 +11,7 @@ router = APIRouter(
 )
 
 
-@router.post("/")
+@router.post("/",status_code=201)
 def create_task(task: TaskCreate, db: Session = Depends(get_db)):
 
     new_task = Task(
@@ -67,7 +67,7 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
 
     return task
 
-@router.delete("/{task_id}")
+@router.delete("/{task_id}",status_code=204)
 def delete_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(Task).filter(Task.id == task_id).first()
 

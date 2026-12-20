@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.database import engine, SessionLocal
+from app.database import get_db
 from app.routers import router as task_router
 
 app = FastAPI(
@@ -11,15 +11,6 @@ app = FastAPI(
     version="1.0.0"
 )
 app.include_router(task_router)
-
-
-# Database session management
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 # Root endpoint
