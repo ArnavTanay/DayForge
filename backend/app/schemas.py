@@ -1,17 +1,26 @@
-from pydantic import BaseModel, field_validator, ConfigDict
-from typing import Literal
 from datetime import datetime
 from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class TaskCreate(BaseModel):
-    title: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     priority: Literal["low", "medium", "high"] = "medium"
+    due_date: datetime | None = None
 
 
 class TaskUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    priority: Literal["low", "medium", "high"] | None = None
+    completed: bool | None = None
+    due_date: datetime | None = None
 
     @field_validator("title", "priority", "completed")
     @classmethod
@@ -20,10 +29,6 @@ class TaskUpdate(BaseModel):
             raise ValueError("this field cannot be null")
         return value
 
-    title: str | None = None
-    description: str | None = None
-    priority: Literal["low", "medium", "high"] | None = None
-    completed: bool | None = None
 
 class TaskResponse(BaseModel):
     id: int

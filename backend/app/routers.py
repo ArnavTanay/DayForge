@@ -18,7 +18,8 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
     new_task = Task(
         title=task.title,
         description=task.description,
-        priority=task.priority
+        priority=task.priority,
+        due_date=task.due_date
     )
 
     db.add(new_task)
