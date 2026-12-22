@@ -42,7 +42,11 @@ def health_check(db: Session = Depends(get_db)):
             "database": "connected"
         }
 
-    except Exception:
+
+    except Exception as error:
+
+        print("DB ERROR:", error, flush=True)
+
         return JSONResponse(
             status_code=503,
             content={
