@@ -115,11 +115,19 @@ h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
 .toast{position:fixed;right:24px;bottom:24px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;z-index:20}
 @media(max-width:950px){.app{grid-template-columns:200px 1fr}.content,.topbar{padding-left:26px;padding-right:26px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
-@media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{height:auto;position:static;padding:12px;flex-direction:row;align-items:center;overflow:auto}.brand{padding:0 8px}.brand-sub,.nav-label,.side-bottom{display:none}.nav{width:auto;white-space:nowrap;padding:9px}.nav span:last-child{display:none}.topbar{height:58px;padding:0 17px}.content{padding:26px 17px}.header-row{flex-direction:column;align-items:flex-start}.hero{padding:24px}.ring{width:84px;height:84px}h1{font-size:28px}.msg{max-width:90%}}
+@media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{height:auto;position:static;padding:12px;flex-direction:row;align-items:center;overflow:auto}.brand{padding:0 8px}.brand-sub,.nav-label{display:none}.side-bottom{font-size:0;margin:0 0 0 auto;padding:0;border:0;white-space:nowrap}.side-bottom .link{font-size:11px;margin:0}.nav{width:auto;white-space:nowrap;padding:9px}.nav span:last-child{display:none}.topbar{height:58px;padding:0 17px}.content{padding:26px 17px}.header-row{flex-direction:column;align-items:flex-start}.hero{padding:24px}.ring{width:84px;height:84px}h1{font-size:28px}.msg{max-width:90%}}
+.auth{position:fixed;inset:0;z-index:15;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth[hidden],.app[hidden]{display:none}
+.auth .modal{display:block}
+.auth-msg{min-height:20px;font-size:13px;color:var(--rose);margin-top:12px}
+.auth-actions{display:flex;gap:8px;margin-top:18px}
+.auth-actions button{flex:1}
+.link{background:none;border:0;padding:0;color:#fff;text-decoration:underline;font-size:11px;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="auth" id="auth"><div class="modal"><h2>Sign in to DayForge</h2><form id="auth-form"><label class="field"><span>Email</span><input id="auth-email" type="email" autocomplete="email" required></label><label class="field"><span>Password (8+ characters)</span><input id="auth-password" type="password" minlength="8" autocomplete="current-password" required></label><div class="auth-actions"><button class="primary" type="submit" value="login">Log in</button><button class="ghost" type="submit" value="signup">Create account</button></div><div class="auth-msg" id="auth-msg" role="status">Loading...</div></form></div></div>
+<div class="app" id="app" hidden>
   <aside class="sidebar">
     <div class="brand"><div class="mark">d</div><div><div class="brand-name">dayforge</div><div class="brand-sub">Make the day count</div></div></div>
     <div class="nav-label">Workspace</div>
@@ -130,13 +138,13 @@ h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin
     <div class="nav-label">Insights</div>
     <button class="nav" data-view="reports"><span class="nav-icon">⌁</span><span>Progress</span></button>
     <button class="nav" data-view="assistant"><span class="nav-icon">✦</span><span>Assistant</span></button>
-    <div class="side-bottom">Local prototype, v0.3</div>
+    <div class="side-bottom">DayForge v0.4<br><button class="link" id="logout">Log out</button></div>
   </aside>
   <main class="main">
-    <header class="topbar"><span class="crumb">Workspace / <b id="crumb-current">Overview</b></span><span class="top-spacer"></span><span class="date" id="date"></span><div class="avatar">AT</div></header>
+    <header class="topbar"><span class="crumb">Workspace / <b id="crumb-current">Overview</b></span><span class="top-spacer"></span><span class="date" id="date"></span><div class="avatar" id="avatar"></div></header>
     <div class="content">
       <section class="view active" id="overview">
-        <div class="header-row"><div><h1 id="greeting">Hello, Arnav</h1><div class="subtitle" id="full-date"></div></div><button class="primary" id="open-add">Add task</button></div>
+        <div class="header-row"><div><h1 id="greeting">Hello</h1><div class="subtitle" id="full-date"></div></div><button class="primary" id="open-add">Add task</button></div>
         <div class="hero"><div><div class="hero-label">Your focus right now</div><div class="hero-title" id="focus-title">Choose your most important task.</div><div class="hero-copy" id="focus-status">Ready when you are</div></div><div class="ring" id="ring"><span id="progress-count">0%</span></div></div>
         <div class="stats">
           <div class="stat"><div class="stat-label">Completed</div><div class="stat-value" id="completed-count">0</div></div>
@@ -163,68 +171,7 @@ h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin
   </main>
 </div>
 <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">Add a task</h2><form id="task-form"><label class="field"><span>What needs doing?</span><input id="task-title" required placeholder="e.g. Finish FastAPI CRUD"></label><label class="field"><span>Category</span><select id="task-category"><option>Study</option><option>Programming</option><option>Career</option><option>Project</option><option>Personal</option></select></label><label class="field"><span>Priority</span><select id="task-priority"><option value="high">High</option><option value="medium" selected>Normal</option><option value="low">Low</option></select></label><div class="modal-actions"><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" type="submit">Create task</button></div></form></div></div>
-<script>
-const $=s=>document.querySelector(s);
-const today=new Date();
-const dateKey=today.toISOString().slice(0,10);
-const starter=[
- {id:1,title:"Revise Python fundamentals",category:"Study",priority:"high",done:false,created:dateKey},
- {id:2,title:"Build the DayForge backend foundation",category:"Project",priority:"high",done:false,created:dateKey},
- {id:3,title:"Practise SQL queries",category:"Study",priority:"medium",done:false,created:dateKey},
- {id:4,title:"Review internship applications",category:"Career",priority:"low",done:true,created:dateKey}
-];
-let state;
-try{state=JSON.parse(localStorage.getItem("dayforge.v2"))||null}catch(e){state=null}
-if(!state)state={tasks:starter,notes:[]};
-const persist=()=>{try{localStorage.setItem("dayforge.v2",JSON.stringify(state))}catch(e){}};
-const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hour=today.getHours();
-$("#greeting").textContent=(hour<12?"Good morning":hour<17?"Good afternoon":"Good evening")+", Arnav";
-$("#full-date").textContent=today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-$("#date").textContent=today.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-const offset=(today.getDay()+6)%7;
-$("#week").innerHTML=["M","T","W","T","F","S","S"].map((d,i)=>{const x=new Date(today);x.setDate(today.getDate()-offset+i);return `<div class="day ${i===offset?"today":""}"><span>${d}</span><b>${x.getDate()}</b></div>`}).join("");
-const prioLabel={high:"High",medium:"Normal",low:"Low"};
-function taskMarkup(t){return `<div class="task"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Mark task ${t.done?"not done":"done"}">${t.done?"✓":""}</button><div class="task-main"><div class="task-title ${t.done?"done":""}">${escapeHtml(t.title)}</div><div class="chips"><span class="chip">${escapeHtml(t.category)}</span><span class="chip ${t.priority}">${prioLabel[t.priority]||"Normal"}</span></div></div><button class="task-actions" data-delete="${t.id}" aria-label="Delete task">×</button></div>`}
-function render(){
- const tasks=state.tasks,done=tasks.filter(t=>t.done).length,left=tasks.length-done,rate=tasks.length?Math.round(done/tasks.length*100):0;
- $("#completed-count").textContent=done;$("#pending-count").textContent=left;$("#progress-count").textContent=rate+"%";
- $("#high-count").textContent=tasks.filter(t=>!t.done&&t.priority==="high").length;
- $("#ring").style.setProperty("--p",rate);
- $("#task-total").textContent=tasks.length+(tasks.length===1?" task":" tasks");
- const list=tasks.length?tasks.map(taskMarkup).join(""):'<div class="empty">Nothing here yet. Add one small task to begin.</div>';
- $("#task-list").innerHTML=list;$("#myday-list").innerHTML=list;$("#all-list").innerHTML=list;
- const focus=tasks.find(t=>!t.done&&t.priority==="high")||tasks.find(t=>!t.done);
- $("#focus-title").textContent=focus?focus.title:"You've cleared your list. Take a breath.";
- $("#focus-status").textContent=focus?"Start here, then tick it off.":"All caught up";
- $("#report-total").textContent=tasks.length;$("#report-done").textContent=done;$("#report-left").textContent=left;$("#report-rate").textContent=rate+"%";
- $("#saved-notes").innerHTML=state.notes.length?state.notes.map((n,i)=>`<div class="panel" style="margin-bottom:10px"><div style="font-weight:700;margin-bottom:6px">${escapeHtml(n.title)}</div><div style="white-space:pre-wrap;color:var(--muted);font-size:13px">${escapeHtml(n.body)}</div><button class="ghost" style="margin-top:12px" data-note-delete="${i}">Delete note</button></div>`).join(""):'<div class="section-meta">No saved notes yet.</div>';
- persist();
-}
-function toast(msg){const el=document.createElement("div");el.className="toast";el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
-function openModal(){$("#modal").classList.add("show");$("#task-title").focus()}
-function closeModal(){$("#modal").classList.remove("show")}
-function addTask(title,category,priority){state.tasks.unshift({id:Date.now(),title,category,priority,done:false,created:dateKey})}
-document.querySelectorAll(".nav").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(n=>n.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$("#"+btn.dataset.view).classList.add("active");$("#crumb-current").textContent=btn.querySelector("span:last-child").textContent}));
-$("#open-add").onclick=openModal;$("#open-add-2").onclick=openModal;$("#cancel").onclick=closeModal;
-$("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
-$("#task-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#task-title").value.trim();if(!v)return;addTask(v,$("#task-category").value,$("#task-priority").value);$("#task-form").reset();closeModal();render();toast("Task added")});
-$("#quick-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#quick-input").value.trim();if(!v)return;addTask(v,"Personal","medium");$("#quick-input").value="";render();toast("Task added")});
-document.addEventListener("click",e=>{const toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]"),noteDel=e.target.closest("[data-note-delete]");if(toggle){const t=state.tasks.find(x=>x.id==toggle.dataset.toggle);if(t)t.done=!t.done;render()}if(del){state.tasks=state.tasks.filter(x=>x.id!=del.dataset.delete);render();toast("Task removed")}if(noteDel){state.notes.splice(+noteDel.dataset.noteDelete,1);render()}});
-$("#save-note").onclick=()=>{const title=$("#note-title").value.trim(),body=$("#note-body").value.trim();if(!title&&!body){toast("Write something first");return}state.notes.unshift({title:title||"Untitled note",body});$("#note-title").value="";$("#note-body").value="";render();toast("Note saved")};
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openModal()}if(e.key==="Escape")closeModal()});
-
-/* Assistant: UI only. Replace askAssistant() with a fetch to your backend later. */
-const chat=[{role:"ai",text:"Hi Arnav. I'm not connected to a model yet. Once the DayForge backend has a chat endpoint, I'll help you plan your day here."}];
-async function askAssistant(text){
-  // FUTURE: const r=await fetch("http://127.0.0.1:8003/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}); return (await r.json()).reply;
-  return "The assistant isn't connected yet, so I can't answer \""+text+"\" for now.";
-}
-function renderChat(){const box=$("#msgs");box.innerHTML=chat.map(m=>`<div class="msg ${m.role==="me"?"me":"ai"}">${escapeHtml(m.text)}</div>`).join("");box.scrollTop=box.scrollHeight}
-async function sendChat(text){text=text.trim();if(!text)return;chat.push({role:"me",text});renderChat();let reply;try{reply=await askAssistant(text)}catch(e){reply="Couldn't reach the assistant. Check that the backend is running."}chat.push({role:"ai",text:reply});renderChat()}
-$("#chat-form").addEventListener("submit",e=>{e.preventDefault();const v=$("#chat-input").value;$("#chat-input").value="";sendChat(v)});
-$("#suggest").addEventListener("click",e=>{const b=e.target.closest("button");if(b)sendChat(b.textContent)});
-render();renderChat();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

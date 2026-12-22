@@ -1,7 +1,10 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.database import get_db
 from app.models import Goal, Task
 from app.schemas import GoalCreate, GoalProgress, GoalResponse, GoalUpdate
@@ -12,9 +15,19 @@ router = APIRouter(
 )
 
 
+def get_owned_goal(db: Session, goal_id: int, user_id: uuid.UUID) -> Goal:
+    goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == user_id).first()
+
+    if goal is None:
+        raise HTTPException(status_code=404, detail="Goal not found")
+
+    return goal
+
+
 @router.post("/", response_model=GoalResponse, status_code=201)
-def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
+def create_goal(goal: GoalCreate, db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user)):
     new_goal = Goal(
+        user_id=user_id,
         title=goal.title,
         description=goal.description,
         target_date=goal.target_date
@@ -28,8 +41,8 @@ def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[GoalResponse])
-def get_goals(completed: bool | None = None, db: Session = Depends(get_db)):
-    query = db.query(Goal)
+def get_goals(completed: bool | None = None, db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user)):
+    query = db.query(Goal).filter(Goal.user_id == user_id)
 
     if completed is not None:
         query = query.filter(Goal.completed == completed)
@@ -38,31 +51,29 @@ def get_goals(completed: bool | None = None, db: Session = Depends(get_db)):
 
 
 @router.get("/{goal_id}", response_model=GoalResponse)
-def get_goal(goal_id: int, db: Session = Depends(get_db)):
-    goal = db.query(Goal).filter(Goal.id == goal_id).first()
-
-    if goal is None:
-        raise HTTPException(status_code=404, detail="Goal not found")
+def get_goal(goal_id: int, db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user)):
+    goal = get_owned_goal(db, goal_id, user_id)
 
     return goal
 
 
 @router.get("/{goal_id}/progress", response_model=GoalProgress)
-def get_goal_progress(goal_id: int, db: Session = Depends(get_db)):
-    goal = db.query(Goal).filter(Goal.id == goal_id).first()
-
-    if goal is None:
-        raise HTTPException(status_code=404, detail="Goal not found")
+def get_goal_progress(goal_id: int, db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user)):
+    goal = get_owned_goal(db, goal_id, user_id)
 
     total = (
         db.query(func.count(Task.id))
-        .filter(Task.goal_id == goal_id)
+        .filter(Task.goal_id == goal_id, Task.user_id == user_id)
         .scalar()
     )
 
     done = (
         db.query(func.count(Task.id))
-        .filter(Task.goal_id == goal_id, Task.completed.is_(True))
+        .filter(
+            Task.goal_id == goal_id,
+            Task.user_id == user_id,
+            Task.completed.is_(True)
+        )
         .scalar()
     )
 
@@ -78,11 +89,8 @@ def get_goal_progress(goal_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{goal_id}", response_model=GoalResponse)
-def update_goal(goal_id: int, goal_update: GoalUpdate, db: Session = Depends(get_db)):
-    goal = db.query(Goal).filter(Goal.id == goal_id).first()
-
-    if goal is None:
-        raise HTTPException(status_code=404, detail="Goal not found")
+def update_goal(goal_id: int, goal_update: GoalUpdate, db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user)):
+    goal = get_owned_goal(db, goal_id, user_id)
 
     changes = goal_update.model_dump(exclude_unset=True)
 
@@ -96,11 +104,8 @@ def update_goal(goal_id: int, goal_update: GoalUpdate, db: Session = Depends(get
 
 
 @router.delete("/{goal_id}", status_code=204)
-def delete_goal(goal_id: int, db: Session = Depends(get_db)):
-    goal = db.query(Goal).filter(Goal.id == goal_id).first()
-
-    if goal is None:
-        raise HTTPException(status_code=404, detail="Goal not found")
+def delete_goal(goal_id: int, db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user)):
+    goal = get_owned_goal(db, goal_id, user_id)
 
     db.delete(goal)
     db.commit()

@@ -1,4 +1,6 @@
-const API_BASE = "http://127.0.0.1:8003";
+const API_BASE = ""; // same server serves the frontend and the API
+let sb = null; // Supabase client
+let userId = null;
 const $ = s => document.querySelector(s);
 const today = new Date();
 const state = { tasks: [], notes: [], loading: true, error: "" };
@@ -7,7 +9,14 @@ const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 
 /* ---------- API layer: the only place that talks to the backend ---------- */
 async function api(path, options = {}) {
-  const res = await fetch(API_BASE + path, { headers: { "Content-Type": "application/json" }, ...options });
+  const { data: { session } } = await sb.auth.getSession(); // refreshes an expired token
+  const headers = { "Content-Type": "application/json" };
+  if (session) headers.Authorization = "Bearer " + session.access_token;
+  const res = await fetch(API_BASE + path, { ...options, headers });
+  if (res.status === 401) {
+    await sb.auth.signOut({ scope: "local" });
+    throw new Error("Session expired, please log in again");
+  }
   if (!res.ok) {
     let msg = "Server returned " + res.status;
     try {
@@ -57,12 +66,13 @@ async function deleteTask(id) {
 }
 
 /* ---------- Notes stay in the browser for now (no notes API yet) ---------- */
-try { state.notes = JSON.parse(localStorage.getItem("dayforge.notes")) || []; } catch (e) { state.notes = []; }
-const saveNotes = () => { try { localStorage.setItem("dayforge.notes", JSON.stringify(state.notes)); } catch (e) {} };
+const notesKey = () => "dayforge.notes." + userId; // one list per account
+function loadNotes() { try { state.notes = JSON.parse(localStorage.getItem(notesKey())) || []; } catch (e) { state.notes = []; } }
+const saveNotes = () => { try { localStorage.setItem(notesKey(), JSON.stringify(state.notes)); } catch (e) {} };
 
 /* ---------- Header, greeting, week strip ---------- */
 const hour = today.getHours();
-$("#greeting").textContent = (hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening") + ", Arnav";
+const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 $("#full-date").textContent = today.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 $("#date").textContent = today.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const offset = (today.getDay() + 6) % 7;
@@ -156,7 +166,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- Assistant: UI only. Replace askAssistant() with a fetch to /chat later. ---------- */
-const chat = [{ role: "ai", text: "Hi Arnav. I'm not connected to a model yet. Once the DayForge backend has a chat endpoint, I'll help you plan your day here." }];
+const chat = [{ role: "ai", text: "Hi. I'm not connected to a model yet. Once the DayForge backend has a chat endpoint, I'll help you plan your day here." }];
 async function askAssistant(text) {
   // FUTURE: const data = await api("/chat", { method: "POST", body: JSON.stringify({ message: text }) }); return data.reply;
   return "The assistant isn't connected yet, so I can't answer \"" + text + "\" for now.";
@@ -176,4 +186,48 @@ async function sendChat(text) {
 $("#chat-form").addEventListener("submit", e => { e.preventDefault(); const v = $("#chat-input").value; $("#chat-input").value = ""; sendChat(v); });
 $("#suggest").addEventListener("click", e => { const b = e.target.closest("button"); if (b) sendChat(b.textContent); });
 
-render(); renderChat(); loadTasks();
+/* ---------- Auth ---------- */
+const authMsg = text => { $("#auth-msg").textContent = text; };
+
+function showApp(user) {
+  if (userId === user.id) return; // token refresh, nothing to redo
+  userId = user.id;
+  const name = user.email.split("@")[0];
+  $("#greeting").textContent = greeting + ", " + name;
+  $("#avatar").textContent = name.slice(0, 2).toUpperCase();
+  $("#auth").hidden = true;
+  $("#app").hidden = false;
+  loadNotes(); render(); renderChat(); loadTasks();
+}
+
+async function initAuth() {
+  try {
+    const cfg = await (await fetch(API_BASE + "/config")).json();
+    sb = supabase.createClient(cfg.supabase_url, cfg.supabase_key);
+  } catch (e) { authMsg("Could not start. Refresh the page."); return; }
+  authMsg("");
+  sb.auth.onAuthStateChange((event, session) => {
+    // setTimeout: Supabase warns against calling its methods inside this callback
+    setTimeout(() => {
+      if (session) showApp(session.user);
+      else if (userId) location.reload(); // wipes the previous user's data from the page
+    }, 0);
+  });
+}
+
+$("#auth-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!sb) return;
+  const email = $("#auth-email").value.trim(), password = $("#auth-password").value;
+  const signup = e.submitter && e.submitter.value === "signup";
+  authMsg("Please wait...");
+  const { data, error } = signup
+    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } })
+    : await sb.auth.signInWithPassword({ email, password });
+  if (error) authMsg(error.message);
+  else if (signup && !data.session) authMsg("Check your email and click the link to confirm.");
+  else authMsg("");
+});
+$("#logout").onclick = () => sb.auth.signOut({ scope: "local" });
+
+initAuth();

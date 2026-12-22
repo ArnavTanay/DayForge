@@ -1,9 +1,12 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Depends
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.auth import SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL
 from app.database import get_db
 from app.goal_routers import router as goal_router
 from app.routers import router as task_router
@@ -14,26 +17,16 @@ app = FastAPI(
     version="1.0.0"
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-    ],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 app.include_router(task_router)
 app.include_router(goal_router)
 
 
-# Root endpoint
-@app.get("/")
-def home():
+# Public values the frontend needs for login (safe to expose because RLS is on)
+@app.get("/config")
+def public_config():
     return {
-        "message": "Welcome to DayForge API",
-        "status": "running"
+        "supabase_url": SUPABASE_URL,
+        "supabase_key": SUPABASE_PUBLISHABLE_KEY
     }
 
 
@@ -58,3 +51,8 @@ def health_check(db: Session = Depends(get_db)):
                 "database": "disconnected"
             }
         )
+
+
+# Serve the frontend. Keep this last, or it swallows the API routes.
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

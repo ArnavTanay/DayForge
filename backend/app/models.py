@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Uuid
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -8,6 +8,8 @@ class Goal(Base):
     __tablename__ = "goals"
 
     id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(Uuid, nullable=False, index=True)
 
     title = Column(String(200), nullable=False)
 
@@ -27,6 +29,8 @@ class Task(Base):
     __tablename__ = "tasks"
 
     id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(Uuid, nullable=False, index=True)
 
     title = Column(String(200), nullable=False)
 
