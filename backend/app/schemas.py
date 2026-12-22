@@ -14,6 +14,7 @@ class TaskCreate(BaseModel):
     priority: Literal["low", "medium", "high"] = "medium"
     category: Category = "Personal"
     due_date: datetime | None = None
+    estimated_minutes: int | None = Field(default=None, ge=5, le=480)
     goal_id: int | None = None
 
 
@@ -26,6 +27,7 @@ class TaskUpdate(BaseModel):
     category: Category | None = None
     completed: bool | None = None
     due_date: datetime | None = None
+    estimated_minutes: int | None = Field(default=None, ge=5, le=480)
     goal_id: int | None = None
 
     @field_validator("title", "priority", "category", "completed")
@@ -45,6 +47,8 @@ class TaskResponse(BaseModel):
     category: str
     due_date: datetime | None
     goal_id: int | None
+    estimated_minutes: int | None
+    planned_start: datetime | None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

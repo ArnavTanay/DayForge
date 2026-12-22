@@ -44,6 +44,10 @@ class Task(Base):
 
     due_date = Column(DateTime(timezone=True), nullable=True)
 
+    estimated_minutes = Column(Integer, nullable=True)
+
+    planned_start = Column(DateTime(timezone=True), nullable=True)
+
     goal_id = Column(
         Integer,
         ForeignKey("goals.id", ondelete="SET NULL"),

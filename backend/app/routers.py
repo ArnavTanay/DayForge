@@ -46,6 +46,7 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db), user_id: uuid.U
         priority=task.priority,
         category=task.category,
         due_date=task.due_date,
+        estimated_minutes=task.estimated_minutes,
         goal_id=task.goal_id
     )
 

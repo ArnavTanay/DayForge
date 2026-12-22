@@ -40,9 +40,49 @@ async function loadTasks() {
   render();
 }
 
-async function createTask(title, category, priority) {
+const settings = { hours: 3, start: "17:00" };
+let editingId = null;
+
+/* ---------- Date helpers (all in the device's local time) ---------- */
+const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const dayEnd = () => { const d = dayStart(); d.setDate(d.getDate() + 1); return d; };
+const pad = n => String(n).padStart(2, "0");
+const dateValue = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const timeValue = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const clock = d => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+const noTime = d => d.getHours() === 23 && d.getMinutes() === 59; // 23:59 means "date only"
+const isToday = iso => iso && new Date(iso) >= dayStart() && new Date(iso) < dayEnd();
+
+function todayTasks() {
+  return state.tasks
+    .filter(t => isToday(t.planned_start) || isToday(t.due_date) || (!t.completed && t.due_date && new Date(t.due_date) < dayStart()))
+    .sort((a, b) => (a.planned_start ? Date.parse(a.planned_start) : Infinity) - (b.planned_start ? Date.parse(b.planned_start) : Infinity) || 0);
+}
+
+async function planDay() {
+  const [h, m] = settings.start.split(":").map(Number);
+  const begin = dayStart(); begin.setHours(h, m);
+  const now = new Date(Math.ceil(Date.now() / 300000) * 300000); // next 5 minutes
   try {
-    await api("/tasks/", { method: "POST", body: JSON.stringify({ title, category, priority }) });
+    const result = await api("/plan/", { method: "POST", body: JSON.stringify({
+      start: (now > begin ? now : begin).toISOString(),
+      day_start: dayStart().toISOString(), day_end: dayEnd().toISOString(),
+      study_minutes: Math.round(settings.hours * 60)
+    }) });
+    toast(result.planned + " planned" + (result.skipped.length ? ", " + result.skipped.length + " did not fit today" : ""));
+    await loadTasks();
+  } catch (e) { toast("Could not plan: " + e.message); }
+}
+
+function applySettings(meta = {}) {
+  settings.hours = Number(meta.study_hours) || 3;
+  settings.start = meta.study_start || "17:00";
+  $("#study-value").textContent = settings.hours + "h";
+}
+
+async function createTask(title, category, priority, extra = {}) {
+  try {
+    await api("/tasks/", { method: "POST", body: JSON.stringify({ title, category, priority, ...extra }) });
     toast("Task added");
     await loadTasks();
   } catch (e) { toast("Could not add task: " + e.message); }
@@ -83,8 +123,21 @@ $("#week").innerHTML = ["M", "T", "W", "T", "F", "S", "S"].map((d, i) => {
 
 /* ---------- Rendering ---------- */
 const prioLabel = { high: "High", medium: "Normal", low: "Low" };
+function taskMeta(t) {
+  const chips = [];
+  if (t.planned_start && isToday(t.planned_start)) chips.push(clock(new Date(t.planned_start)));
+  if (t.due_date) {
+    const d = new Date(t.due_date);
+    const late = !t.completed && d < new Date();
+    const day = isToday(t.due_date) ? "today" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    chips.push((late ? "Overdue: " : "Due ") + day + (noTime(d) ? "" : " " + clock(d)));
+  }
+  if (t.estimated_minutes) chips.push(t.estimated_minutes + " min");
+  return chips.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("");
+}
+
 function taskMarkup(t) {
-  return `<div class="task"><button class="check ${t.completed ? "done" : ""}" data-toggle="${t.id}" aria-label="Mark task ${t.completed ? "not done" : "done"}">${t.completed ? "✓" : ""}</button><div class="task-main"><div class="task-title ${t.completed ? "done" : ""}">${escapeHtml(t.title)}</div><div class="chips"><span class="chip">${escapeHtml(t.category)}</span><span class="chip ${t.priority}">${prioLabel[t.priority] || "Normal"}</span></div></div><button class="task-actions" data-delete="${t.id}" aria-label="Delete task">×</button></div>`;
+  return `<div class="task"><button class="check ${t.completed ? "done" : ""}" data-toggle="${t.id}" aria-label="Mark task ${t.completed ? "not done" : "done"}">${t.completed ? "✓" : ""}</button><div class="task-main" data-edit="${t.id}"><div class="task-title ${t.completed ? "done" : ""}">${escapeHtml(t.title)}</div><div class="chips" style="flex-wrap:wrap">${taskMeta(t)}<span class="chip">${escapeHtml(t.category)}</span><span class="chip ${t.priority}">${prioLabel[t.priority] || "Normal"}</span></div></div><button class="task-actions" data-delete="${t.id}" aria-label="Delete task" style="opacity:1">×</button></div>`;
 }
 
 function render() {
@@ -96,16 +149,21 @@ function render() {
   $("#progress-count").textContent = rate + "%";
   $("#high-count").textContent = tasks.filter(t => !t.completed && t.priority === "high").length;
   $("#ring").style.setProperty("--p", rate);
-  $("#task-total").textContent = tasks.length + (tasks.length === 1 ? " task" : " tasks");
 
-  let list;
-  if (state.loading) list = '<div class="empty">Loading your tasks...</div>';
-  else if (state.error) list = '<div class="empty" style="color:var(--rose)">' + escapeHtml(state.error) + "</div>";
-  else if (!tasks.length) list = '<div class="empty">Nothing here yet. Add one small task to begin.</div>';
-  else list = tasks.map(taskMarkup).join("");
-  $("#task-list").innerHTML = list; $("#myday-list").innerHTML = list; $("#all-list").innerHTML = list;
+  const today_ = todayTasks();
+  const listFor = (items, empty) => {
+    if (state.loading) return '<div class="empty">Loading your tasks...</div>';
+    if (state.error) return '<div class="empty" style="color:var(--rose)">' + escapeHtml(state.error) + "</div>";
+    return items.length ? items.map(taskMarkup).join("") : '<div class="empty">' + empty + "</div>";
+  };
+  const todayList = listFor(today_, "Nothing for today. Add a task due today, or press Plan my day.");
+  $("#task-list").innerHTML = todayList; $("#myday-list").innerHTML = todayList;
+  $("#all-list").innerHTML = listFor(tasks, "Nothing here yet. Add one small task to begin.");
+  $("#task-total").textContent = today_.length + (today_.length === 1 ? " task" : " tasks");
+  const minutes = today_.filter(t => isToday(t.planned_start)).reduce((n, t) => n + (t.estimated_minutes || 30), 0);
+  $("#plan-info").textContent = minutes ? minutes + " of " + settings.hours * 60 + " study minutes planned." : "Today and overdue tasks.";
 
-  const focus = tasks.find(t => !t.completed && t.priority === "high") || tasks.find(t => !t.completed);
+  const focus = today_.find(t => !t.completed) || tasks.find(t => !t.completed && t.priority === "high") || tasks.find(t => !t.completed);
   $("#focus-title").textContent = focus ? focus.title : (tasks.length ? "You've cleared your list. Take a breath." : "Choose your most important task.");
   $("#focus-status").textContent = focus ? "Start here, then tick it off." : "All caught up";
   $("#report-total").textContent = tasks.length; $("#report-done").textContent = done;
@@ -118,7 +176,23 @@ function render() {
 
 /* ---------- UI wiring ---------- */
 function toast(msg) { const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
-function openModal() { $("#modal").classList.add("show"); $("#task-title").focus(); }
+function openModal(task) {
+  $("#task-form").reset();
+  editingId = task ? task.id : null;
+  $("#modal-title").textContent = task ? "Edit task" : "Add a task";
+  $("#task-submit").textContent = task ? "Save changes" : "Create task";
+  $("#task-date").value = dateValue(new Date());
+  if (task) {
+    $("#task-title").value = task.title;
+    $("#task-category").value = task.category;
+    $("#task-priority").value = task.priority;
+    $("#task-minutes").value = task.estimated_minutes || 30;
+    const due = task.due_date ? new Date(task.due_date) : null;
+    $("#task-date").value = due ? dateValue(due) : "";
+    $("#task-time").value = due && !noTime(due) ? timeValue(due) : "";
+  }
+  $("#modal").classList.add("show"); $("#task-title").focus();
+}
 function closeModal() { $("#modal").classList.remove("show"); }
 
 document.querySelectorAll(".nav").forEach(btn => btn.addEventListener("click", () => {
@@ -128,7 +202,7 @@ document.querySelectorAll(".nav").forEach(btn => btn.addEventListener("click", (
   $("#" + btn.dataset.view).classList.add("active");
   $("#crumb-current").textContent = btn.querySelector("span:last-child").textContent;
 }));
-$("#open-add").onclick = openModal; $("#open-add-2").onclick = openModal; $("#cancel").onclick = closeModal;
+$("#open-add").onclick = () => openModal(); $("#open-add-2").onclick = () => openModal(); $("#cancel").onclick = closeModal;
 $("#modal").addEventListener("click", e => { if (e.target === $("#modal")) closeModal(); });
 
 $("#task-form").addEventListener("submit", async e => {
@@ -136,19 +210,34 @@ $("#task-form").addEventListener("submit", async e => {
   const title = $("#task-title").value.trim();
   if (!title) return;
   const category = $("#task-category").value, priority = $("#task-priority").value;
-  $("#task-form").reset(); closeModal();
-  await createTask(title, category, priority);
+  const day = $("#task-date").value, time = $("#task-time").value;
+  const date = day || (time ? dateValue(new Date()) : "");
+  const extra = {
+    due_date: date ? new Date(date + "T" + (time || "23:59")).toISOString() : null,
+    estimated_minutes: Number($("#task-minutes").value) || null
+  };
+  const id = editingId;
+  closeModal();
+  if (!id) { await createTask(title, category, priority, extra); return; }
+  try {
+    await api("/tasks/" + id, { method: "PUT", body: JSON.stringify({ title, category, priority, ...extra }) });
+    toast("Task saved");
+  } catch (err) { toast("Could not save task: " + err.message); }
+  await loadTasks();
 });
 $("#quick-form").addEventListener("submit", async e => {
   e.preventDefault();
   const title = $("#quick-input").value.trim();
   if (!title) return;
   $("#quick-input").value = "";
-  await createTask(title, "Personal", "medium");
+  const due = dayEnd(); due.setMinutes(due.getMinutes() - 1);
+  await createTask(title, "Personal", "medium", { due_date: due.toISOString() });
 });
 
 document.addEventListener("click", e => {
   const toggle = e.target.closest("[data-toggle]"), del = e.target.closest("[data-delete]"), noteDel = e.target.closest("[data-note-delete]");
+  const edit = e.target.closest("[data-edit]");
+  if (edit) openModal(state.tasks.find(t => t.id === Number(edit.dataset.edit)));
   if (toggle) toggleTask(Number(toggle.dataset.toggle));
   if (del) deleteTask(Number(del.dataset.delete));
   if (noteDel) { state.notes.splice(+noteDel.dataset.noteDelete, 1); saveNotes(); render(); }
@@ -197,7 +286,8 @@ function showApp(user) {
   $("#avatar").textContent = name.slice(0, 2).toUpperCase();
   $("#auth").hidden = true;
   $("#app").hidden = false;
-  loadNotes(); render(); renderChat(); loadTasks();
+  applySettings(user.user_metadata);
+  loadNotes(); render(); renderChat(); loadTasks(); syncSettings();
 }
 
 async function initAuth() {
@@ -229,5 +319,31 @@ $("#auth-form").addEventListener("submit", async e => {
   else authMsg("");
 });
 $("#logout").onclick = () => sb.auth.signOut({ scope: "local" });
+
+/* ---------- Study settings live on the account, so every device sees them ---------- */
+async function syncSettings() {
+  const { data } = await sb.auth.getUser();
+  if (data.user) { applySettings(data.user.user_metadata); render(); }
+}
+$("#open-settings").onclick = () => {
+  $("#set-hours").value = settings.hours; $("#set-start").value = settings.start;
+  $("#settings").classList.add("show");
+};
+$("#settings-cancel").onclick = () => $("#settings").classList.remove("show");
+$("#settings-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const meta = { study_hours: Number($("#set-hours").value), study_start: $("#set-start").value };
+  const { error } = await sb.auth.updateUser({ data: meta });
+  if (error) { toast("Could not save: " + error.message); return; }
+  applySettings(meta); render();
+  $("#settings").classList.remove("show"); toast("Saved. Press Plan my day to re-plan.");
+});
+$("#plan-btn").onclick = planDay; $("#plan-btn-2").onclick = planDay;
+
+/* ---------- Phone and PC stay fresh: reload when the app comes back ---------- */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && userId) { loadTasks(); syncSettings(); }
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 initAuth();

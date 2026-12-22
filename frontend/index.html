@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DayForge</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f1b33">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -123,6 +126,8 @@ h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin
 .auth-actions{display:flex;gap:8px;margin-top:18px}
 .auth-actions button{flex:1}
 .link{background:none;border:0;padding:0;color:#fff;text-decoration:underline;font-size:11px;margin-top:8px}
+.modal{max-height:92vh;overflow:auto}
+.task-main{cursor:pointer}
 </style>
 </head>
 <body>
@@ -150,17 +155,17 @@ h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin
           <div class="stat"><div class="stat-label">Completed</div><div class="stat-value" id="completed-count">0</div></div>
           <div class="stat"><div class="stat-label">Still to do</div><div class="stat-value" id="pending-count">0</div></div>
           <div class="stat"><div class="stat-label">High priority open</div><div class="stat-value" id="high-count">0</div></div>
-          <div class="stat"><div class="stat-label">Focus target</div><div class="stat-value">3h</div></div>
+          <div class="stat"><div class="stat-label">Study hours a day</div><div class="stat-value" id="study-value">3h</div><button class="ghost" id="open-settings" style="padding:4px 10px;margin-top:4px">Change</button></div>
         </div>
         <div class="layout">
-          <div><div class="section-head"><span class="section-title">Today's tasks</span><span class="section-meta" id="task-total">0 tasks</span></div><div class="task-list" id="task-list"></div></div>
+          <div><div class="section-head"><span class="section-title">Today's tasks</span><button class="ghost" id="plan-btn-2" style="padding:4px 10px;margin-left:auto;margin-right:10px">Plan my day</button><span class="section-meta" id="task-total">0 tasks</span></div><div class="task-list" id="task-list"></div></div>
           <div class="right-col">
             <div class="panel"><div class="section-head" style="margin:0"><span class="section-title">This week</span></div><div class="week" id="week"></div></div>
             <div class="panel"><span class="section-title">Quick capture</span><form class="capture" id="quick-form"><input id="quick-input" placeholder="Write a task, press Enter" autocomplete="off" aria-label="Quick task"><button type="submit">Add</button></form></div>
           </div>
         </div>
       </section>
-      <section class="view" id="myday"><h1>My day</h1><div class="subtitle">A manageable list beats a perfect plan.</div><div class="task-list" id="myday-list" style="margin-top:26px"></div></section>
+      <section class="view" id="myday"><h1>My day</h1><div class="header-row"><div class="subtitle" id="plan-info">Today and overdue tasks.</div><button class="primary" id="plan-btn">Plan my day</button></div><div class="task-list" id="myday-list" style="margin-top:26px"></div></section>
       <section class="view" id="tasks"><div class="header-row"><div><h1>All tasks</h1><div class="subtitle">Capture it, rank it, move it forward.</div></div><button class="primary" id="open-add-2">Add task</button></div><div class="task-list" id="all-list"></div></section>
       <section class="view" id="notes"><h1>Notes</h1><div class="subtitle">Keep useful thoughts close.</div><div class="notes-box"><input class="note-title" id="note-title" placeholder="Note title" aria-label="Note title"><textarea class="note-input" id="note-body" placeholder="Start writing" aria-label="Note body"></textarea><div style="display:flex;justify-content:flex-end"><button class="primary" id="save-note">Save note</button></div></div><div id="saved-notes" style="margin-top:18px"></div></section>
       <section class="view" id="reports"><h1>Progress</h1><div class="subtitle">What you've finished so far.</div><div class="stats" style="margin-top:26px"><div class="stat"><div class="stat-label">Total tasks</div><div class="stat-value" id="report-total">0</div></div><div class="stat"><div class="stat-label">Completed</div><div class="stat-value" id="report-done">0</div></div><div class="stat"><div class="stat-label">Remaining</div><div class="stat-value" id="report-left">0</div></div><div class="stat"><div class="stat-label">Completion</div><div class="stat-value" id="report-rate">0%</div></div></div></section>
@@ -170,7 +175,8 @@ h1{font-size:34px;line-height:1.12;letter-spacing:-.045em;font-weight:800;margin
     </div>
   </main>
 </div>
-<div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">Add a task</h2><form id="task-form"><label class="field"><span>What needs doing?</span><input id="task-title" required placeholder="e.g. Finish FastAPI CRUD"></label><label class="field"><span>Category</span><select id="task-category"><option>Study</option><option>Programming</option><option>Career</option><option>Project</option><option>Personal</option></select></label><label class="field"><span>Priority</span><select id="task-priority"><option value="high">High</option><option value="medium" selected>Normal</option><option value="low">Low</option></select></label><div class="modal-actions"><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" type="submit">Create task</button></div></form></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">Add a task</h2><form id="task-form"><label class="field"><span>What needs doing?</span><input id="task-title" required placeholder="e.g. Finish FastAPI CRUD"></label><label class="field"><span>Category</span><select id="task-category"><option>Study</option><option>Programming</option><option>Career</option><option>Project</option><option>Personal</option></select></label><label class="field"><span>Priority</span><select id="task-priority"><option value="high">High</option><option value="medium" selected>Normal</option><option value="low">Low</option></select></label><label class="field"><span>Due date (optional)</span><input id="task-date" type="date"></label><label class="field"><span>Due time (optional)</span><input id="task-time" type="time"></label><label class="field"><span>Minutes needed</span><input id="task-minutes" type="number" min="5" max="480" step="5" value="30"></label><div class="modal-actions"><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" type="submit" id="task-submit">Create task</button></div></form></div></div>
+<div class="modal-backdrop" id="settings"><div class="modal" role="dialog" aria-modal="true" aria-label="Study settings"><h2>Study settings</h2><form id="settings-form"><label class="field"><span>Study hours per day</span><input id="set-hours" type="number" min="0.5" max="16" step="0.5" required></label><label class="field"><span>Start studying at</span><input id="set-start" type="time" required></label><div class="modal-actions"><button type="button" class="ghost" id="settings-cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 </body>
