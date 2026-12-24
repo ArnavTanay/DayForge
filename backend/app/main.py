@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.auth import SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL
 from app.database import get_db
 from app.goal_routers import router as goal_router
+from app.habit_routers import router as habit_router
 from app.planner import router as plan_router
 from app.profile_routers import router as profile_router
 from app.routers import router as task_router
@@ -38,6 +39,7 @@ app.add_middleware(
 app.include_router(profile_router)
 app.include_router(task_router)
 app.include_router(goal_router)
+app.include_router(habit_router)
 app.include_router(plan_router)
 
 

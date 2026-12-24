@@ -1,58 +1,76 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Category = Literal["Study", "Programming", "Career", "Project", "Personal"]
+Priority = Literal["Normal", "High", "Low"]
+Status = Literal["To do", "Doing"]
+Repeat = Literal["Never", "Daily", "Weekly"]
+# The frontend sends "" for "no date", never null
+OptionalDate = date | Literal[""]
 
 
+# Field names match the frontend. goal, project and area are titles ("" = none).
 class TaskCreate(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     title: str = Field(min_length=1, max_length=200)
-    description: str | None = None
-    priority: Literal["low", "medium", "high"] = "medium"
-    category: Category = "Personal"
-    due_date: datetime | None = None
+    about: str = Field(default="", max_length=10000)
+    steps: str = Field(default="", max_length=10000)
+    priority: Priority = "Normal"
+    status: Status = "To do"
+    due: OptionalDate = ""
+    repeat: Repeat = "Never"
+    tags: str = Field(default="", max_length=500)
+    goal: str = Field(default="", max_length=200)
+    project: str = Field(default="", max_length=200)
+    area: str = Field(default="", max_length=200)
+    done: OptionalDate = ""
     estimated_minutes: int | None = Field(default=None, ge=5, le=480)
-    goal_id: int | None = None
 
 
-class TaskUpdate(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    title: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = None
-    priority: Literal["low", "medium", "high"] | None = None
-    category: Category | None = None
-    completed: bool | None = None
-    due_date: datetime | None = None
-    estimated_minutes: int | None = Field(default=None, ge=5, le=480)
-    goal_id: int | None = None
-
-    @field_validator("title", "priority", "category", "completed")
-    @classmethod
-    def not_null(cls, value):
-        if value is None:
-            raise ValueError("this field cannot be null")
-        return value
+# Send only the fields that change
+class TaskUpdate(TaskCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
 
 
 class TaskResponse(BaseModel):
     id: int
     title: str
-    description: str | None
-    completed: bool | None
+    about: str
+    steps: str
     priority: str
-    category: str
-    due_date: datetime | None
-    goal_id: int | None
+    status: str
+    due: str
+    repeat: str
+    tags: str
+    goal: str
+    project: str
+    area: str
+    done: str
     estimated_minutes: int | None
     planned_start: datetime | None
-    created_at: datetime
 
-    model_config = ConfigDict(from_attributes=True)
+
+class HabitCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    routine: str = Field(default="", max_length=100)
+    area: str = Field(default="", max_length=200)
+
+
+class HabitUpdate(HabitCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
+
+
+class HabitResponse(BaseModel):
+    id: int
+    title: str
+    routine: str
+    area: str
+    log: list[str]
 
 
 class GoalCreate(BaseModel):
