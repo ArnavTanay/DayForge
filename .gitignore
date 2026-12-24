@@ -15,3 +15,8 @@ venv/
 
 # Testing
 .pytest_cache/
+
+.env
+node_modules/
+.next/
+__pycache__/
