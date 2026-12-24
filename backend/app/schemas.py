@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -95,3 +96,31 @@ class GoalProgress(BaseModel):
     total_tasks: int
     completed_tasks: int
     percent: float
+
+class CurrentUser(BaseModel):
+    id: uuid.UUID
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    name: str | None = Field(default=None, max_length=100)
+    yearly_goal: str | None = Field(default=None, max_length=200)
+    dark: bool | None = None
+    study_hours: float | None = Field(default=None, ge=0.25, le=16)
+    study_start: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+    @field_validator("name", "yearly_goal", "dark", "study_hours", "study_start")
+    @classmethod
+    def not_null(cls, value):
+        if value is None:
+            raise ValueError("this field cannot be null")
+        return value
+
+
+class ProfileResponse(BaseModel):
+    name: str
+    yearly_goal: str
+    dark: bool
+    study_hours: float
+    study_start: str

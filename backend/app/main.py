@@ -1,6 +1,8 @@
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -10,6 +12,7 @@ from app.auth import SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL
 from app.database import get_db
 from app.goal_routers import router as goal_router
 from app.planner import router as plan_router
+from app.profile_routers import router as profile_router
 from app.routers import router as task_router
 
 app = FastAPI(
@@ -18,6 +21,21 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Only these web addresses may call the API from a browser
+FRONTEND_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGIN", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=FRONTEND_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+app.include_router(profile_router)
 app.include_router(task_router)
 app.include_router(goal_router)
 app.include_router(plan_router)
