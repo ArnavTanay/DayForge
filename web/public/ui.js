@@ -219,3 +219,61 @@ const openEditor = edit;
 edit = (...args) => { $('#dlg').classList.remove('reader'); openEditor(...args) };
 $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('reader'));
 render();
+
+// ---------- right click or long press: quick actions ----------
+let menu, hold, held = false;
+const closeMenu = () => { menu?.remove(); menu = null };
+const itemAt = el => {
+  const card = el.closest?.('.row, .page');
+  if (!card) return;
+  if (card.matches('.page')) return { c: 'notes', id: card.dataset.id, card };
+  const tag = card.querySelector('[data-c][data-id]');
+  return tag && tag.dataset.c !== 'areas' ? { c: tag.dataset.c, id: tag.dataset.id, card } : undefined;
+};
+const openMenu = (item, x, y) => {
+  closeMenu();
+  menu = document.createElement('div');
+  menu.className = 'quick';
+  menu.setAttribute('role', 'menu');
+  const add = (label, act) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = e => { e.stopPropagation(); act(b) };
+    menu.append(b);
+  };
+  if (item.c === 'notes') add('Open', () => { closeMenu(); A.read({ dataset: { id: item.id } }) });
+  add('Edit', () => { closeMenu(); edit(item.c, +item.id) });
+  add('Delete', b => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm delete'; return }
+    closeMenu();
+    db[item.c] = db[item.c].filter(v => v.id != item.id);
+    if ($('#dlg').open) $('#dlg').close();
+    save(); render(); toast('Deleted');
+  });
+  (item.card.closest('dialog') || document.body).append(menu);
+  const left = Math.min(x, innerWidth - menu.offsetWidth - 8), top = Math.min(y, innerHeight - menu.offsetHeight - 8);
+  Object.assign(menu.style, { left: `${left}px`, top: `${top}px`, transformOrigin: `${x - left}px ${y - top}px` });
+};
+addEventListener('contextmenu', e => {
+  const item = itemAt(e.target);
+  if (!item) return;
+  e.preventDefault();
+  openMenu(item, e.clientX, e.clientY);
+});
+addEventListener('pointerdown', e => {
+  held = false;
+  if (menu && !menu.contains(e.target)) closeMenu();
+  const item = e.pointerType === 'touch' && itemAt(e.target);
+  if (!item) return;
+  const { clientX: x, clientY: y } = e;
+  hold = { x, y, t: setTimeout(() => { held = true; openMenu(item, x, y) }, 500) };
+});
+const letGo = () => { clearTimeout(hold?.t); hold = null };
+addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) letGo() });
+['pointerup', 'pointercancel'].forEach(type => addEventListener(type, letGo));
+// the tap that ends a long press must not also open the item
+addEventListener('click', e => { if (held && !menu?.contains(e.target)) { e.preventDefault(); e.stopPropagation() } held = false }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu() });
+addEventListener('hashchange', closeMenu);
+addEventListener('scroll', closeMenu, true);

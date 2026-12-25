@@ -76,3 +76,9 @@ header .btn{transition:translate .35s var(--ease),transform .2s var(--ease),back
 #view .timer .btn{background:transparent;color:#f1eee7;border:1px solid #f1eee766}
 #view .timer .btn:hover{background:#f1eee71f}
 #view .timer .btn.pri,#view .timer .btn.on{background:#f1eee7;color:#0d0d0d;border-color:#f1eee7}
+/* Quick actions */
+.quick{position:fixed;z-index:50;margin:0;min-width:170px;padding:6px;display:grid;gap:2px;background:var(--s);border:1px solid var(--l);border-radius:14px;box-shadow:0 18px 40px -14px #0006;animation:pop .18s var(--ease)}
+.quick button{font:inherit;text-align:left;border:0;background:none;color:var(--t);padding:10px 12px;border-radius:9px;cursor:pointer}
+.quick button:hover,.quick button:focus-visible{background:var(--t);color:var(--bg)}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}
+@media(pointer:coarse){.row,.page{-webkit-touch-callout:none;user-select:none}}
