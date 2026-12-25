@@ -1,0 +1,76 @@
+// Presentation only: page layouts, icons and the AI chat screen.
+const ICONS = {
+  overview: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', life: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z',
+  goals: 'M5 21V4h11l-2 4 2 4H5', tasks: 'M9 11l3 3 8-8M20 13v7H4V4h11', projects: 'M3 6h6l2 3h10v11H3z', habits: 'M20 8a8 8 0 00-15 1M4 4v5h5M4 16a8 8 0 0015-1M20 20v-5h-5',
+  focus: 'M12 5a8 8 0 100 16 8 8 0 000-16zM12 9v4l3 2M9 2h6', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', notes: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+  ai: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', analytics: 'M4 20V10M10 20V4M16 20v-7M22 20H2', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+const head = (title, sub, action = '') => `<div class="head"><div><h1>${title}</h1><p>${sub}</p></div>${action}</div>`;
+const count = (n, word) => `${n} ${word}${n == 1 ? '' : 's'}`;
+const column = (title, c, items) => `<section class="col"><h2>${title}<span class="m">${items.length}</span></h2>${list(c, items)}</section>`;
+
+V.life = () => head('My Life', 'Where your goals and tasks are going.', add('areas', 'Area')) + `<div class="areas">${db.areas.map(a => {
+  const of = c => db[c].filter(x => x.area == a.title), g = of('goals'), p = g.length ? Math.round(g.reduce((s, x) => s + +x.progress, 0) / g.length) : 0;
+  return `<button class="card" data-a="area" data-id="${a.id}"><span class="top"><i>${esc(a.title[0])}</i><b>${p}%</b></span><span><b>${esc(a.title)}</b><br><span class="m">${count(g.length, 'goal')}, ${count(of('tasks').length, 'task')}</span>${bar(p)}</span></button>`;
+}).join('')}</div>`;
+
+V.goals = () => head('Goals', 'A year, broken into months and weeks.', add('goals', 'Goal')) +
+  `<div class="cols">${['Yearly', 'Monthly', 'Weekly'].map(l => column(l, 'goals', db.goals.filter(g => g.level == l))).join('')}</div>`;
+V.projects = () => head('Projects', count(db.projects.filter(p => p.status == 'Active').length, 'active project'), add('projects', 'Project')) +
+  `<div class="cols">${['Planned', 'Active', 'Done'].map(s => column(s, 'projects', db.projects.filter(p => p.status == s))).join('')}</div>`;
+V.habits = () => head('Habits & Routines', `${db.habits.filter(h => h.log.includes(today())).length} of ${db.habits.length} done today`, add('habits', 'Habit')) +
+  `<div class="cols">${[...new Set(['Morning', 'Evening', 'Anytime', ...db.habits.map(h => h.routine || 'Anytime')])].map(r => column(esc(r), 'habits', db.habits.filter(h => (h.routine || 'Anytime') == r))).join('')}</div>`;
+
+const stringsView = V.overview;
+V.overview = () => {
+  // Reuse the existing date, sun and strings, arranged in two columns
+  const box = document.createElement('div');
+  box.innerHTML = stringsView();
+  const part = s => box.querySelector(s)?.outerHTML || '';
+  const t = today(), events = db.events.filter(e => e.date >= t).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 4);
+  const nums = [[open().length, 'Open tasks'], [db.focus.filter(f => f.d == t).reduce((s, f) => s + f.m, 0), 'Focus minutes'], [db.tasks.filter(x => x.done == t).length, 'Done today']];
+  return `<div class="dash"><div><div class="panel">${part('.big-date')}${part('.sky')}${part('.epi')}<label>One line about today${part('#line')}</label></div>
+<div class="panel"><h2>Coming up</h2>${list('events', events)}</div></div>
+<div><div class="nums">${nums.map(([n, l]) => `<div><b>${n}</b><span class="m">${l}</span></div>`).join('')}</div>${part('.neck')}
+<div class="panel"><h2>Habits</h2>${part('.pills') || ''}${db.habits.length ? '' : `<p class="m">No habits yet.</p>${add('habits', 'Habit')}`}<button class="btn" data-a="closeday">Close the day</button></div></div></div>`;
+};
+
+const STARTS = ['Plan my day', 'Add revise DBMS tomorrow, high priority', 'What is overdue?', 'Move unfinished tasks to tomorrow'];
+const sun = '<svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M6 20a10 10 0 0 1 20 0z"/><rect x="3" y="23" width="26" height="4"/></svg>';
+const ask = (s) => `<button data-a="ask" data-id="${esc(s)}">${esc(s)}</button>`;
+const bubble = m => {
+  const lines = m.text.split('\n'), receipt = l => m.role == 'assistant' && /^((Added|Updated) (task|event|habit|note):|Skipped an action)/.test(l);
+  return `<div class="msg ${m.role}">${esc(lines.filter(l => !receipt(l)).join('\n'))}${lines.filter(receipt).map(l => `<span class="did">${l.startsWith('Skipped') ? '!' : '✓'} ${esc(l)}</span>`).join('')}</div>`;
+};
+
+V.ai = () => {
+  const talking = chat.length || planInfo || busy;
+  return `<div class="chat${talking ? '' : ' empty'}">
+<div class="thread" aria-live="polite">${talking ? chat.map(bubble).join('') : `<div class="hello"><h2>What shall we do today${db.name ? ', ' + esc(db.name) : ''}?</h2></div>`}
+${planInfo ? `<div class="msg assistant">${planHtml()}</div>` : ''}${busy ? '<div class="msg assistant" aria-label="Thinking"><svg class="string" viewBox="0 0 90 20"><path d="M0 10Q45 10 90 10"/></svg></div>' : ''}</div>
+<div class="dock"><div class="compose"><textarea id="chat" rows="1" maxlength="2000" placeholder="Ask anything, or tell me a task" aria-label="Message the AI">${esc(draft)}</textarea><button class="btn pri" data-a="send" aria-label="Send">↑</button></div>
+<div class="chips"><button data-a="plan">Build a timed plan</button>${STARTS.map(ask).join('')}</div>
+<p class="note">${count(open().length, 'open task')}, ${db.study_hours} study hours a day. It can add and update, never delete. Messages and titles go to Google Gemini.</p></div></div>`;
+};
+
+A.ask = b => { draft = b.dataset.id; send(); return 1 };
+redraw = () => { if (!$('#dlg').open && (document.activeElement?.id == 'chat' || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))) render() };
+
+const plainRender = render;
+render = () => {
+  const typing = document.activeElement?.id == 'chat';
+  plainRender();
+  document.body.classList.toggle('at-ai', location.hash == '#ai');
+  $('#nav').querySelectorAll('a').forEach(a => { const k = a.dataset.a == 'search' ? 'search' : a.hash.slice(1); if (ICONS[k]) a.querySelector('i').innerHTML = icon(k) });
+  const thread = $('.thread');
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  if (typing) $('#chat')?.focus();
+};
+render();
+
+// Tapping outside the menu closes it
+document.addEventListener('click', e => { if (!e.target.closest('#side, #nav')) document.body.classList.remove('open') });
+
+// Soft entrance when you move between pages
+addEventListener('hashchange', () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('#view').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) });

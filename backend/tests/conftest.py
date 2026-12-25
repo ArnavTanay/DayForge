@@ -8,6 +8,7 @@ os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SUPABASE_URL"] = "https://test.supabase.co"
 os.environ["SUPABASE_PUBLISHABLE_KEY"] = "test-key"
 os.environ["FRONTEND_ORIGIN"] = "http://localhost:3000"
+os.environ["GEMINI_API_KEY"] = ""  # tests never call the real AI
 
 import jwt
 import pytest

@@ -1,4 +1,6 @@
 import "./globals.css";
+import "./ui.css";
+import "./theme.css";
 export const metadata = { title: "DayForge" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

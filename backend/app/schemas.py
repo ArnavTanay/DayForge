@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 Priority = Literal["Normal", "High", "Low"]
 Status = Literal["To do", "Doing"]
@@ -73,39 +73,36 @@ class HabitResponse(BaseModel):
     log: list[str]
 
 
+Level = Literal["Yearly", "Monthly", "Weekly"]
+
+
 class GoalCreate(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     title: str = Field(min_length=1, max_length=200)
-    description: str | None = None
-    target_date: datetime | None = None
+    about: str = Field(default="", max_length=10000)
+    steps: str = Field(default="", max_length=10000)
+    level: Level = "Yearly"
+    parent: str = Field(default="", max_length=200)
+    area: str = Field(default="", max_length=200)
+    due: OptionalDate = ""
+    progress: int = Field(default=0, ge=0, le=100)
 
 
-class GoalUpdate(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    title: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = None
-    completed: bool | None = None
-    target_date: datetime | None = None
-
-    @field_validator("title", "completed")
-    @classmethod
-    def not_null(cls, value):
-        if value is None:
-            raise ValueError("this field cannot be null")
-        return value
+class GoalUpdate(GoalCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
 
 
 class GoalResponse(BaseModel):
     id: int
     title: str
-    description: str | None
-    completed: bool | None
-    target_date: datetime | None
-    created_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
+    about: str
+    steps: str
+    level: str
+    parent: str
+    area: str
+    due: str
+    progress: int
 
 
 class GoalProgress(BaseModel):
@@ -142,3 +139,198 @@ class ProfileResponse(BaseModel):
     dark: bool
     study_hours: float
     study_start: str
+
+
+Day = date  # fields below are named "date", so the type needs another name
+ProjectStatus = Literal["Planned", "Active", "Done"]
+TIME = r"^(([01]\d|2[0-3]):[0-5]\d)?$"
+
+
+class Body(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+
+class ProjectCreate(Body):
+    title: str = Field(min_length=1, max_length=200)
+    about: str = Field(default="", max_length=10000)
+    steps: str = Field(default="", max_length=10000)
+    status: ProjectStatus = "Planned"
+    goal: str = Field(default="", max_length=200)
+    area: str = Field(default="", max_length=200)
+    due: OptionalDate = ""
+    progress: int = Field(default=0, ge=0, le=100)
+
+
+class ProjectUpdate(ProjectCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
+
+
+class EventCreate(Body):
+    title: str = Field(min_length=1, max_length=200)
+    date: Day
+    time: str = Field(default="", pattern=TIME)
+
+
+class EventUpdate(EventCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
+    date: Day = Day.min
+
+
+class NoteCreate(Body):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(default="", max_length=50000)
+    tags: str = Field(default="", max_length=500)
+    area: str = Field(default="", max_length=200)
+
+
+class NoteUpdate(NoteCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
+
+
+class AreaCreate(Body):
+    title: str = Field(min_length=1, max_length=200)
+    about: str = Field(default="", max_length=10000)
+
+
+class AreaUpdate(AreaCreate):
+    title: str = Field(default="", min_length=1, max_length=200)
+
+
+# d, m, t are the frontend's names for date, minutes and task title
+class FocusCreate(Body):
+    d: Day
+    m: int = Field(ge=1, le=180)
+    t: str = Field(default="", max_length=200)
+
+
+class FocusUpdate(FocusCreate):
+    d: Day = Day.min
+    m: int = Field(default=1, ge=1, le=180)
+
+
+# ---- Planner ----
+class PlanRequest(Body):
+    today: Day                  # the browser's date
+    start: AwareDatetime        # earliest time to schedule from
+    day_end: AwareDatetime      # local midnight tonight
+
+
+class PlanItem(BaseModel):
+    id: int
+    title: str
+    start: datetime
+    minutes: int
+    reason: str
+
+
+class DroppedTask(BaseModel):
+    id: int
+    title: str
+    reason: str
+
+
+class PlanResponse(BaseModel):
+    source: Literal["ai", "rules"]
+    notice: str
+    items: list[PlanItem]
+    dropped: list[DroppedTask]
+    minutes_used: int
+
+
+class ApproveItem(Body):
+    id: int
+    start: AwareDatetime
+
+
+class ApproveRequest(Body):
+    today: Day
+    items: list[ApproveItem] = Field(max_length=100)
+
+
+# ---- Backup: the file the frontend exports ----
+class Loose(BaseModel):
+    # Old backups carry extra keys (id, seen, one). Ignore them.
+    model_config = ConfigDict(extra="ignore")
+
+
+class BackupArea(Loose):
+    title: str = Field(min_length=1)
+    about: str = ""
+
+
+class BackupGoal(Loose):
+    title: str = Field(min_length=1)
+    about: str = ""
+    steps: str = ""
+    level: Level = "Yearly"
+    parent: str = ""
+    area: str = ""
+    due: OptionalDate = ""
+    progress: int = Field(default=0, ge=0, le=100)
+
+
+class BackupProject(Loose):
+    title: str = Field(min_length=1)
+    about: str = ""
+    steps: str = ""
+    status: ProjectStatus = "Planned"
+    goal: str = ""
+    area: str = ""
+    due: OptionalDate = ""
+    progress: int = Field(default=0, ge=0, le=100)
+
+
+class BackupTask(Loose):
+    title: str = Field(min_length=1)
+    about: str = ""
+    steps: str = ""
+    priority: Priority = "Normal"
+    status: Status = "To do"
+    due: OptionalDate = ""
+    repeat: Repeat = "Never"
+    tags: str = ""
+    goal: str = ""
+    project: str = ""
+    area: str = ""
+    done: OptionalDate = ""
+    spawned: bool = False
+    estimated_minutes: int | None = Field(default=None, ge=5, le=480)
+
+
+class BackupHabit(Loose):
+    title: str = Field(min_length=1)
+    routine: str = ""
+    area: str = ""
+    log: list[Day] = Field(default=[], max_length=5000)
+
+
+class BackupEvent(Loose):
+    title: str = Field(min_length=1)
+    date: Day
+    time: str = Field(default="", pattern=TIME)
+
+
+class BackupNote(Loose):
+    title: str = Field(min_length=1)
+    body: str = ""
+    tags: str = ""
+    area: str = ""
+
+
+class BackupFocus(Loose):
+    d: Day
+    m: int = Field(ge=1, le=1440)
+    t: str = ""
+
+
+class Backup(Loose):
+    name: str = ""
+    dark: bool = False
+    areas: list[BackupArea] = Field(max_length=200)
+    goals: list[BackupGoal] = Field(max_length=2000)
+    projects: list[BackupProject] = Field(max_length=2000)
+    tasks: list[BackupTask] = Field(max_length=10000)
+    habits: list[BackupHabit] = Field(max_length=500)
+    events: list[BackupEvent] = Field(max_length=10000)
+    notes: list[BackupNote] = Field(max_length=5000)
+    focus: list[BackupFocus] = Field(max_length=10000)

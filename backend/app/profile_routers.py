@@ -75,6 +75,8 @@ def update_profile(
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user)
 ):
+    from app.services import ensure_unique  # here to avoid a circular import
+
     profile = get_or_create_profile(db, user_id)
     changes = update.model_dump(exclude_unset=True)
     title = changes.pop("yearly_goal", None)
@@ -87,8 +89,11 @@ def update_profile(
     if title:
         goal = yearly_goal(db, user_id)
         if goal:
+            if goal.title != title:
+                ensure_unique(db, Goal, title, user_id, goal.id)
             goal.title = title
         else:
+            ensure_unique(db, Goal, title, user_id)
             db.add(Goal(user_id=user_id, title=title, level="Yearly"))
 
     db.commit()

@@ -8,12 +8,16 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.analytics_routers import router as analytics_router
 from app.auth import SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL
+from app.chat_routers import router as chat_router
+from app.data_routers import router as data_router
 from app.database import get_db
 from app.goal_routers import router as goal_router
 from app.habit_routers import router as habit_router
 from app.planner import router as plan_router
 from app.profile_routers import router as profile_router
+from app.resource_routers import routers as resource_routers
 from app.routers import router as task_router
 
 app = FastAPI(
@@ -41,6 +45,11 @@ app.include_router(task_router)
 app.include_router(goal_router)
 app.include_router(habit_router)
 app.include_router(plan_router)
+app.include_router(analytics_router)
+app.include_router(data_router)
+app.include_router(chat_router)
+for resource_router in resource_routers:
+    app.include_router(resource_router)
 
 
 # Public values the frontend needs for login (safe to expose because RLS is on)
