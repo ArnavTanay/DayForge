@@ -61,6 +61,9 @@ When the user asks you to add or change something, return actions. You can only:
 add_task (title; optional date, priority High/Normal/Low, text as description),
 update_task (id of an existing task; any of title, date, priority, done),
 add_event (title, date; optional time HH:MM), add_habit (title), add_note (title, text).
+For add_note, title is "Subject: Topic" (for example "DBMS: Normalization") and text is a full
+study note in Markdown, like a textbook page: ## headings, short paragraphs, bullet points, and
+examples of code inside fenced blocks that name the language (```sql).
 Dates are YYYY-MM-DD. Use "" , 0 or false for fields you do not need.
 A new task is for today unless the user says otherwise.
 To plan a day, set date on the tasks that fit the study hours.

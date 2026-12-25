@@ -41,17 +41,17 @@ const sun = '<svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor"
 const ask = (s) => `<button data-a="ask" data-id="${esc(s)}">${esc(s)}</button>`;
 const bubble = m => {
   const lines = m.text.split('\n'), receipt = l => m.role == 'assistant' && /^((Added|Updated) (task|event|habit|note):|Skipped an action)/.test(l);
-  return `<div class="msg ${m.role}">${esc(lines.filter(l => !receipt(l)).join('\n'))}${lines.filter(receipt).map(l => `<span class="did">${l.startsWith('Skipped') ? '!' : '✓'} ${esc(l)}</span>`).join('')}</div>`;
+  return `<div class="msg ${m.role}">${(m.role == 'user' ? esc : md)(lines.filter(l => !receipt(l)).join('\n'))}${lines.filter(receipt).map(l => `<span class="did">${l.startsWith('Skipped') ? '!' : '✓'} ${esc(l)}</span>`).join('')}</div>`;
 };
 
 V.ai = () => {
   const talking = chat.length || planInfo || busy;
   return `<div class="chat${talking ? '' : ' empty'}">
 <div class="thread" aria-live="polite">${talking ? chat.map(bubble).join('') : `<div class="hello"><h2>What shall we do today${db.name ? ', ' + esc(db.name) : ''}?</h2></div>`}
-${planInfo ? `<div class="msg assistant">${planHtml()}</div>` : ''}${busy ? '<div class="msg assistant" aria-label="Thinking"><svg class="string" viewBox="0 0 90 20"><path d="M0 10Q45 10 90 10"/></svg></div>' : ''}</div>
+${planInfo ? `<div class="msg assistant">${planHtml()}</div>` : ''}${busy ? '<div class="msg assistant" aria-label="Thinking">${bones(3)}</div>' : ''}</div>
 <div class="dock"><div class="compose"><textarea id="chat" rows="1" maxlength="2000" placeholder="Ask anything, or tell me a task" aria-label="Message the AI">${esc(draft)}</textarea><button class="btn pri" data-a="send" aria-label="Send">↑</button></div>
-<div class="chips"><button data-a="plan">Build a timed plan</button>${STARTS.map(ask).join('')}</div>
-<p class="note">${count(open().length, 'open task')}, ${db.study_hours} study hours a day. It can add and update, never delete. Messages and titles go to Google Gemini.</p></div></div>`;
+${talking ? '' : `<div class="chips"><button data-a="plan">Build a timed plan</button>${STARTS.map(ask).join('')}</div>
+<p class="note">${count(open().length, 'open task')}, ${db.study_hours} study hours a day. It can add and update, never delete. Messages and titles go to Google Gemini.</p>`}</div></div>`;
 };
 
 A.ask = b => { draft = b.dataset.id; send(); return 1 };
@@ -89,4 +89,133 @@ const fitChat = () => {
 const unfitted = render;
 render = () => { unfitted(); fitChat() };
 (window.visualViewport || window).addEventListener('resize', fitChat);
+render();
+
+// ---------- motion ----------
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fine = matchMedia('(pointer: fine)');
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
+
+// 1. Magnetic buttons (mouse only): they lean toward the pointer, then spring home
+let pulled;
+addEventListener('pointermove', e => {
+  if (!fine.matches || calm.matches) return;
+  const b = e.target.closest?.('.btn, .chips button');
+  if (pulled && pulled !== b) pulled.style.translate = '';
+  pulled = b;
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  const [ox = 0, oy = 0] = b.style.translate.split(' ').map(v => parseFloat(v) || 0);
+  b.style.translate = `${(e.clientX - (r.left - ox) - r.width / 2) * .18}px ${(e.clientY - (r.top - oy) - r.height / 2) * .22}px`;
+});
+
+// 2. Skeleton handoff: placeholders while data loads, then the real page fades in over them
+const bones = n => `<div class="bones" aria-busy="true" aria-label="Loading">${'<i></i>'.repeat(n)}</div>`;
+let waiting = false;
+const plain = render;
+render = () => {
+  plain();
+  const wait = typeof session !== 'undefined' && !!session && !loaded;
+  if (wait) $('#view').innerHTML = bones(6);
+  else if (waiting && !calm.matches) [...$('#view').children].forEach((el, i) =>
+    el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: i * 70, easing: EASE, fill: 'backwards' }));
+  waiting = wait;
+};
+const planText = planHtml;
+planHtml = () => planInfo === 'loading' ? bones(3) : planText();
+
+// 3. Origin-aware menu and dialogs: they grow out of whatever you pressed
+let from = { x: 0, y: 0 };
+addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY } }, true);
+let wasOpen = false;
+new MutationObserver(() => {
+  const open = document.body.classList.contains('open');
+  const panel = $('#nav')?.closest('aside') || $('#nav')?.parentElement;
+  if (open && !wasOpen && panel && !calm.matches) {
+    const at = `at ${from.x}px ${from.y}px`;
+    panel.animate([{ transform: 'none', clipPath: `circle(0px ${at})` }, { transform: 'none', clipPath: `circle(150% ${at})` }], { duration: 480, easing: EASE });
+  }
+  wasOpen = open;
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+const dialog = $('#dlg');
+if (dialog) new MutationObserver(() => {
+  if (!dialog.open || calm.matches) return;
+  const r = dialog.getBoundingClientRect();
+  dialog.style.transformOrigin = `${from.x - r.left}px ${from.y - r.top}px`;
+  dialog.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: EASE });
+}).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+
+// 4. Velocity tilt: cards lean with the speed of your mouse or finger
+const TILT = '.areas .card, .nums div, #view .hero, #view .row';
+let last, tilted, settle;
+addEventListener('pointermove', e => {
+  if (calm.matches) return;
+  const card = e.target.closest?.(TILT);
+  if (card && last && e.timeStamp > last.t) {
+    const speed = (e.clientX - last.x) / (e.timeStamp - last.t);
+    const max = card.matches('.row, .hero') ? 1.2 : 5;
+    if (tilted && tilted !== card) tilted.style.rotate = '';
+    tilted = card;
+    card.style.rotate = `${Math.max(-max, Math.min(max, speed * 3))}deg`;
+    clearTimeout(settle);
+    settle = setTimeout(() => { card.style.rotate = '' }, 90);
+  }
+  last = { x: e.clientX, t: e.timeStamp };
+});
+render();
+
+// ---------- notes: subjects, then pages, then an open book ----------
+const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+const prose = text => {
+  let out = '', list = '';
+  const close = () => { if (list) { out += `</${list}>`; list = '' } };
+  for (const line of text.split('\n')) {
+    const h = line.match(/^(#{1,3})\s+(.*)/), li = line.match(/^\s*(?:([-*])|\d+[.)])\s+(.*)/);
+    if (li) {
+      const tag = li[1] ? 'ul' : 'ol';
+      if (list !== tag) { close(); list = tag; out += `<${tag}>` }
+      out += `<li>${inline(li[2])}</li>`;
+      continue;
+    }
+    close();
+    if (h) out += `<h${h[1].length + 2}>${inline(h[2])}</h${h[1].length + 2}>`;
+    else if (line.trim()) out += `<p>${inline(line)}</p>`;
+  }
+  close();
+  return out;
+};
+md = body => {
+  const p = String(body || '').replace(/\r/g, '').split(/```([\w+-]*)[ \t]*\n([\s\S]*?)(?:```|$)/);
+  let h = '';
+  for (let i = 0; i < p.length; i += 3) {
+    if (p[i].trim()) h += `<div class="txt">${prose(p[i])}</div>`;
+    if (i + 2 < p.length) h += `<div class="code"><small>${esc(p[i + 1] || 'code')}</small><pre>${paint(p[i + 2].replace(/\n$/, ''), p[i + 1])}</pre></div>`;
+  }
+  return h;
+};
+
+let book = null;
+const subject = n => (n.tags || '').trim() || (String(n.title).includes(':') ? n.title.split(':')[0].trim() : 'General');
+const heading = n => String(n.title).startsWith(subject(n) + ':') ? n.title.slice(subject(n).length + 1).trim() : n.title;
+V.notes = () => {
+  const books = {};
+  db.notes.forEach(n => (books[subject(n)] ||= []).push(n));
+  if (book && !books[book]) book = null;
+  const tools = `<div class="tools"><button class="btn pri" data-a="write">New note</button>${book ? '' : '<button class="btn" data-a="journal">Today’s journal</button>'}</div>`;
+  if (!book) return `<h1>Notes & Journal</h1>${tools}<div class="shelf">${Object.entries(books).map(([name, all]) => `<button class="volume" data-a="book" data-id="${esc(name)}"><b>${esc(name)}</b><small>${count(all.length, 'note')}</small></button>`).join('') || '<p class="m">No notes yet.</p>'}</div>`;
+  return `<button class="btn" data-a="shelf">← All subjects</button><h1>${esc(book)}</h1>${tools}<div class="pages">${books[book].map(n => `<button class="page" data-a="read" data-id="${n.id}"><b>${esc(heading(n))}</b><small>${esc(String(n.body || '').replace(/[#*`>]/g, '').slice(0, 130))}</small></button>`).join('')}</div>`;
+};
+A.book = b => { book = b.dataset.id; render(); scrollTo(0, 0); return 1 };
+A.shelf = () => { book = null; render(); return 1 };
+A.write = () => { edit('notes', undefined, book ? { tags: book } : undefined); return 1 };
+A.read = b => {
+  const n = db.notes.find(x => x.id == b.dataset.id);
+  show(`<article class="leaf"><small>${esc(subject(n))}</small><h2>${esc(heading(n))}</h2>${md(n.body)}</article><button class="btn pri" data-a="edit" data-c="notes" data-id="${n.id}">Edit</button> <button class="btn" data-a="close">Close</button>`);
+  $('#dlg').classList.add('reader');
+  $('#dlg').scrollTop = 0;
+  return 1;
+};
+const openEditor = edit;
+edit = (...args) => { $('#dlg').classList.remove('reader'); openEditor(...args) };
+$('#dlg').addEventListener('close', () => $('#dlg').classList.remove('reader'));
 render();

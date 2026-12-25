@@ -49,3 +49,30 @@ body{background:var(--bg);color:var(--t);font-family:Manrope,sans-serif;-webkit-
 .note{font-size:10px;line-height:1.4;margin-top:6px}
 #view .compose textarea{min-width:0}
 }
+/* Motion */
+#view .btn,.chips button{transition:translate .35s var(--ease),transform .2s var(--ease),opacity .2s,background .2s,color .2s}
+#view .row,.areas .card,.nums div,#view .hero{transition:rotate .5s cubic-bezier(.3,1.7,.4,1),transform .25s var(--ease),border-color .25s,background .25s,color .25s}
+.bones{display:grid;gap:14px}
+.bones i{display:block;height:64px;border-radius:18px;background:var(--e) linear-gradient(100deg,transparent 30%,var(--s) 50%,transparent 70%);background-size:250% 100%;animation:shine 1.3s linear infinite}
+.bones i:first-child{height:120px}.msg .bones{gap:8px;width:min(420px,70vw)}.msg .bones i{height:16px}
+@keyframes shine{from{background-position:120% 0}to{background-position:-50% 0}}
+/* Notes */
+.shelf,.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:22px}
+.pages{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.volume,.page{display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--t);background:var(--s);border:1px solid var(--l);box-shadow:var(--lift);cursor:pointer;padding:20px;transition:transform .25s var(--ease),border-color .25s}
+.volume{min-height:170px;justify-content:flex-end;border-left:8px solid var(--t);border-radius:6px 18px 18px 6px}
+.volume b{font:600 21px Poppins,sans-serif}.page{border-radius:18px;min-height:130px}.page b{font-size:16px}
+.volume:hover,.page:hover{transform:translateY(-4px);border-color:var(--m)}
+.volume small,.page small{color:var(--m);line-height:1.5;overflow-wrap:anywhere}
+#dlg.reader{width:min(860px,96vw);max-width:96vw;height:92dvh;max-height:92dvh;padding:clamp(20px,5vw,56px);border-radius:20px;background:var(--s);color:var(--t)}
+.leaf{max-width:68ch;margin:0 auto 28px}.leaf h2{font:600 32px/1.2 Poppins,sans-serif;margin:4px 0 24px}.leaf>small{color:var(--m)}
+.txt{white-space:normal;line-height:1.8;overflow-wrap:anywhere}.txt p{margin:0 0 12px}.txt h3,.txt h4,.txt h5{margin:22px 0 8px;font-family:Poppins,sans-serif}
+.txt ul,.txt ol{margin:0 0 12px;padding-left:22px}
+.txt code{background:var(--e);border-radius:5px;padding:1px 6px;font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+.code{margin:14px 0;max-width:100%}.code pre{overflow-x:auto}
+/* Header buttons glide too */
+header .btn{transition:translate .35s var(--ease),transform .2s var(--ease),background .2s}
+/* Focus Studio is always dark, so its buttons are always cream on ink */
+#view .timer .btn{background:transparent;color:#f1eee7;border:1px solid #f1eee766}
+#view .timer .btn:hover{background:#f1eee71f}
+#view .timer .btn.pri,#view .timer .btn.on{background:#f1eee7;color:#0d0d0d;border-color:#f1eee7}
