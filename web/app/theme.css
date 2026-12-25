@@ -39,3 +39,13 @@ body{background:var(--bg);color:var(--t);font-family:Manrope,sans-serif;-webkit-
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media(max-width:600px){.chat{height:calc(100dvh - 110px)}.chips{flex-wrap:nowrap;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Phones */
+@media(max-width:760px){
+.at-ai main{padding-bottom:0}.at-ai header{margin-bottom:6px}
+.chat{min-height:0;width:100%;padding-inline:12px}.chat>*{min-width:0;min-height:0}
+.thread{overflow-y:auto}.chat.empty .thread{overflow:visible}
+.msg.user{max-width:88%}.msg.assistant{font-size:15px}
+.chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin-top:10px;scrollbar-width:none}.chips button{flex:none}
+.note{font-size:10px;line-height:1.4;margin-top:6px}
+#view .compose textarea{min-width:0}
+}

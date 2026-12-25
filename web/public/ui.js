@@ -74,3 +74,19 @@ document.addEventListener('click', e => { if (!e.target.closest('#side, #nav')) 
 
 // Soft entrance when you move between pages
 addEventListener('hashchange', () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('#view').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) });
+
+// Phones: size the chat to the space actually visible, keyboard included
+const fitChat = () => {
+  const c = $('.chat');
+  if (!c) return;
+  c.style.height = '';
+  if (innerWidth > 760) return;
+  const vv = window.visualViewport;
+  c.style.height = `${Math.max(260, (vv?.height || innerHeight) - c.getBoundingClientRect().top - scrollY - 8)}px`;
+  const t = $('.thread');
+  t.scrollTop = t.scrollHeight;
+};
+const unfitted = render;
+render = () => { unfitted(); fitChat() };
+(window.visualViewport || window).addEventListener('resize', fitChat);
+render();
