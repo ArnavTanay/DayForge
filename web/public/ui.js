@@ -320,7 +320,7 @@ V.tasks = () => {
   const todo = db.tasks.filter(x => !x.done), done = db.tasks.filter(x => x.done).sort((x, y) => String(y.done).localeCompare(String(x.done)));
   const groups = [['Missed', todo.filter(x => x.due && x.due < t)], ['Today', todo.filter(x => x.due === t)], ['Later', todo.filter(x => x.due > t)], ['No date', todo.filter(x => !x.due)]];
   return `<h1>Tasks</h1><div class="quickadd"><input id="new-task" placeholder="What needs doing?" aria-label="New task" maxlength="200"><input id="new-due" type="date" value="${t}" aria-label="Due date"><button class="btn pri" data-a="quickadd">Add</button></div>
-${groups.filter(([, a]) => a.length).map(([name, a]) => `<h2 class="group ${name === 'Missed' ? 'missed' : ''}">${name} <small>${a.length}</small></h2>${list('tasks', sort(a))}`).join('') || '<p class="m">Nothing pending.</p>'}
+${groups.filter(([, a]) => a.length).map(([name, a]) => `<h2 class="tgroup ${name === 'Missed' ? 'missed' : ''}">${name} <small>${a.length}</small></h2>${list('tasks', sort(a))}`).join('') || '<p class="m">Nothing pending.</p>'}
 ${done.length ? `<details class="donebox"><summary>Completed (${done.length})</summary>${list('tasks', done)}</details>` : ''}`;
 };
 A.quickadd = () => {
@@ -376,3 +376,19 @@ addEventListener('visibilitychange', remind);
 const beforeFocus = render;
 render = () => { beforeFocus(); document.querySelectorAll('#view .row').forEach(r => { r.tabIndex = 0 }) };
 render();
+
+// ---------- a short form: essentials first, the rest folded away ----------
+const KEEP = { tasks: ['title', 'due', 'priority'], goals: ['title', 'due', 'progress'], projects: ['title', 'status', 'due'], habits: ['title', 'routine'], events: ['title', 'date', 'time'], notes: ['title', 'body', 'tags'], areas: ['title'] };
+const fullEditor = edit;
+edit = (c, id, preset) => {
+  fullEditor(c, id, preset);
+  const form = $('#dlg #f');
+  if (!form || !KEEP[c]) return;
+  form.classList.add('short');
+  const extra = [...form.querySelectorAll('[name]')].filter(el => !KEEP[c].includes(el.name)).map(el => el.closest('label')).filter(Boolean);
+  if (!extra.length) return;
+  const more = document.createElement('details');
+  more.innerHTML = '<summary>More options</summary>';
+  more.append(...extra);
+  form.querySelector('.btn.pri').before(more);
+};

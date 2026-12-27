@@ -86,7 +86,12 @@ header .btn{transition:translate .35s var(--ease),transform .2s var(--ease),back
 .temp{margin-left:auto;align-self:flex-start;font:600 26px Poppins,sans-serif;font-style:normal}
 .quickadd{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px;padding:8px;background:var(--s);border:1px solid var(--l);border-radius:20px;box-shadow:var(--lift)}
 #view .quickadd input{margin:0;width:auto;border:0;background:none}#view #new-task{flex:1;min-width:180px;font-size:16px}
-.group{font:600 15px Poppins,sans-serif;margin:24px 0 10px}.group small{color:var(--m)}.missed{color:#c2412d}
-#view .row{cursor:pointer}#view .row [data-a=edit]{display:none}
+.tgroup{font:600 15px Poppins,sans-serif;margin:24px 0 10px}.tgroup small{color:var(--m)}.missed{color:#c2412d}
+#view .row{cursor:pointer}#view .row button.btn[data-a=edit]{display:none}#view .row>div{flex:1;min-width:0}
 .donebox{margin-top:28px}.donebox summary{cursor:pointer;color:var(--m);padding:10px 0}.donebox .row{opacity:.55}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:16px 0 22px}.facts dt{color:var(--m)}.facts dd{margin:0}
+/* Short editor */
+#dlg{border-radius:22px}
+#f.short label{display:block;margin:0 0 14px;font-size:13px;color:var(--m)}
+#f.short input:not([type=range]),#f.short select,#f.short textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:15px}
+#f.short details{margin:2px 0 18px}#f.short summary{cursor:pointer;color:var(--m);padding:6px 0;margin-bottom:8px}
