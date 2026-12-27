@@ -392,3 +392,9 @@ edit = (c, id, preset) => {
   more.append(...extra);
   form.querySelector('.btn.pri').before(more);
 };
+
+// ---------- no sound ----------
+tone = () => {};
+const soundHome = V.overview;
+V.overview = () => soundHome().replace(/<button class="hear"[^>]*>[^<]*<\/button>/, '');
+render();
