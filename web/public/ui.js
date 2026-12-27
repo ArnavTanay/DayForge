@@ -48,7 +48,7 @@ V.ai = () => {
   const talking = chat.length || planInfo || busy;
   return `<div class="chat${talking ? '' : ' empty'}">
 <div class="thread" aria-live="polite">${talking ? chat.map(bubble).join('') : `<div class="hello"><h2>What shall we do today${db.name ? ', ' + esc(db.name) : ''}?</h2></div>`}
-${planInfo ? `<div class="msg assistant">${planHtml()}</div>` : ''}${busy ? '<div class="msg assistant" aria-label="Thinking">${bones(3)}</div>' : ''}</div>
+${planInfo ? `<div class="msg assistant">${planHtml()}</div>` : ''}${busy ? `<div class="msg assistant" aria-label="Thinking">${bones(3)}</div>` : ''}</div>
 <div class="dock"><div class="compose"><textarea id="chat" rows="1" maxlength="2000" placeholder="Ask anything, or tell me a task" aria-label="Message the AI">${esc(draft)}</textarea><button class="btn pri" data-a="send" aria-label="Send">↑</button></div>
 ${talking ? '' : `<div class="chips"><button data-a="plan">Build a timed plan</button>${STARTS.map(ask).join('')}</div>
 <p class="note">${count(open().length, 'open task')}, ${db.study_hours} study hours a day. It can add and update, never delete. Messages and titles go to Google Gemini.</p>`}</div></div>`;
@@ -392,4 +392,52 @@ addEventListener('pointermove', e => {
   el.style.setProperty('--mx', `${e.clientX - r.left}px`);
   el.style.setProperty('--my', `${e.clientY - r.top}px`);
 });
+render();
+
+// ---------- a dotted clock in place of the sun arc ----------
+const at = (r, turn) => [100 + r * Math.sin(turn * 2 * Math.PI), 100 - r * Math.cos(turn * 2 * Math.PI)].map(n => n.toFixed(1));
+const face = Array.from({ length: 60 }, (_, i) => { const [x, y] = at(92, i / 60); return `<circle cx="${x}" cy="${y}" r="${i % 5 ? 1.1 : 2.8}" opacity="${i % 5 ? .4 : 1}"/>` }).join('');
+const hand = (id, length, size) => `<line id="${id}" x1="100" y1="100" x2="100" y2="${100 - length}" stroke="currentColor" stroke-width="${size}" stroke-linecap="round" stroke-dasharray="0 ${size * 1.45}"/>`;
+const clockFace = `<svg class="dial" viewBox="0 0 200 200" role="img" aria-label="Clock"><g fill="currentColor">${face}</g>${hand('hh', 45, 7)}${hand('mh', 68, 5)}<circle id="sh" r="4" fill="currentColor"/><circle cx="100" cy="100" r="6" fill="currentColor"/></svg>`;
+const tickClock = () => {
+  if (!$('#hh')) return;
+  const d = new Date(), sec = d.getSeconds() / 60, min = (d.getMinutes() + sec) / 60, hour = (d.getHours() % 12 + min) / 12;
+  $('#hh').setAttribute('transform', `rotate(${hour * 360} 100 100)`);
+  $('#mh').setAttribute('transform', `rotate(${min * 360} 100 100)`);
+  const [x, y] = at(80, sec);
+  $('#sh').setAttribute('cx', x);
+  $('#sh').setAttribute('cy', y);
+};
+setInterval(tickClock, 1000);
+const arcHome = V.overview;
+V.overview = () => {
+  const box = document.createElement('div');
+  box.innerHTML = arcHome();
+  const sky = box.querySelector('.sky');
+  if (sky) { sky.closest('.panel')?.classList.add('timecard'); sky.outerHTML = clockFace }
+  return box.innerHTML;
+};
+
+// ---------- hide empty sections ----------
+const EMPTY = '<p class="m">Nothing here yet. Add your first one.</p>';
+['habits', 'goals', 'projects'].forEach(k => {
+  const full = parts[k];
+  parts[k] = V[k] = () => {
+    const box = document.createElement('div');
+    box.innerHTML = full();
+    box.querySelectorAll('h2').forEach(h => {
+      const next = h.nextElementSibling;
+      if (next?.outerHTML !== EMPTY) return;
+      const section = h.parentElement.tagName === 'SECTION' && h.parentElement;
+      if (section) section.remove(); else { next.remove(); h.remove() }
+    });
+    return box.innerHTML + (db[k].length ? '' : `<p class="m">No ${k} yet.</p>`);
+  };
+});
+
+// ---------- a pencil on every row ----------
+const bareRow = row;
+row = (c, x) => bareRow(c, x).replace(/<\/div>$/, `<button class="pencil" data-a="edit" data-c="${c}" data-id="${x.id}" aria-label="Edit ${esc(x.title)}">✎</button></div>`);
+const clocked = render;
+render = () => { clocked(); tickClock() };
 render();
