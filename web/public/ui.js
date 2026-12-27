@@ -224,7 +224,7 @@ render();
 let menu, hold, held = false;
 const closeMenu = () => { menu?.remove(); menu = null };
 const itemAt = el => {
-  const card = el.closest?.('.row, .page');
+  const card = el.closest?.('.row, .page, .str');
   if (!card) return;
   if (card.matches('.page')) return { c: 'notes', id: card.dataset.id, card };
   const tag = card.querySelector('[data-c][data-id]');
@@ -277,3 +277,102 @@ addEventListener('click', e => { if (held && !menu?.contains(e.target)) { e.prev
 addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu() });
 addEventListener('hashchange', closeMenu);
 addEventListener('scroll', closeMenu, true);
+
+// ---------- home: a fresh line each visit, and today's temperature ----------
+const LINES = [
+  'Begin badly if you must. Begin.', 'One honest hour outweighs a perfect plan.', 'The page stays blank only until you touch it.',
+  'Small, again. That is how walls get built.', 'You don’t need the mood. You need the first minute.', 'Finish one thing and let the room get quieter.',
+  'A string only sings once it is pulled.', 'Tomorrow is built out of what you don’t postpone.', 'Slow is still a direction.',
+  'Do it before the doubt wakes up.',
+];
+const pickLine = () => {
+  let i = Math.floor(Math.random() * LINES.length);
+  try { if (i == localStorage.getItem('df-line')) i = (i + 1) % LINES.length; localStorage.setItem('df-line', i) } catch {}
+  return LINES[i];
+};
+const line = pickLine();
+let temp = null;
+const home = V.overview;
+V.overview = () => {
+  const box = document.createElement('div');
+  box.innerHTML = home();
+  box.querySelector('#line')?.closest('label').remove();
+  const epi = box.querySelector('.epi');
+  if (epi) epi.textContent = line;
+  box.querySelector('.big-date')?.insertAdjacentHTML('beforeend', `<em class="temp">${temp ?? ''}</em>`);
+  if (!db.events.some(e => e.date >= today())) [...box.querySelectorAll('.panel')].find(p => p.querySelector('h2')?.textContent === 'Coming up')?.remove();
+  if ('Notification' in window && Notification.permission === 'default') epi?.insertAdjacentHTML('afterend', '<button class="btn" data-a="remind">Turn on reminders</button>');
+  return box.innerHTML;
+};
+navigator.geolocation?.getCurrentPosition(async ({ coords }) => {
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude.toFixed(2)}&longitude=${coords.longitude.toFixed(2)}&current=temperature_2m`);
+    temp = `${Math.round((await r.json()).current.temperature_2m)}°C`;
+    const el = $('.temp');
+    if (el) el.textContent = temp;
+  } catch {}
+}, () => {}, { maximumAge: 18e5, timeout: 8000 });
+
+// ---------- tasks: one quick bar, then Missed, Today, Later, Someday, Done ----------
+V.tasks = () => {
+  const t = today(), rank = { High: 0, Normal: 1, Low: 2 };
+  const sort = a => a.sort((x, y) => (x.due || '9').localeCompare(y.due || '9') || (rank[x.priority] ?? 1) - (rank[y.priority] ?? 1));
+  const todo = db.tasks.filter(x => !x.done), done = db.tasks.filter(x => x.done).sort((x, y) => String(y.done).localeCompare(String(x.done)));
+  const groups = [['Missed', todo.filter(x => x.due && x.due < t)], ['Today', todo.filter(x => x.due === t)], ['Later', todo.filter(x => x.due > t)], ['No date', todo.filter(x => !x.due)]];
+  return `<h1>Tasks</h1><div class="quickadd"><input id="new-task" placeholder="What needs doing?" aria-label="New task" maxlength="200"><input id="new-due" type="date" value="${t}" aria-label="Due date"><button class="btn pri" data-a="quickadd">Add</button></div>
+${groups.filter(([, a]) => a.length).map(([name, a]) => `<h2 class="group ${name === 'Missed' ? 'missed' : ''}">${name} <small>${a.length}</small></h2>${list('tasks', sort(a))}`).join('') || '<p class="m">Nothing pending.</p>'}
+${done.length ? `<details class="donebox"><summary>Completed (${done.length})</summary>${list('tasks', done)}</details>` : ''}`;
+};
+A.quickadd = () => {
+  const title = $('#new-task').value.trim();
+  if (!title) { $('#new-task').focus(); return 1 }
+  db.tasks.push({ id: Date.now(), title, due: $('#new-due').value });
+  save(); render(); $('#new-task').focus();
+  return 1;
+};
+addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'new-task') A.quickadd() });
+
+// ---------- tap for details; hold or right click for edit and delete ----------
+const details = (c, id) => {
+  const x = db[c].find(v => v.id == id);
+  if (!x) return;
+  const facts = [['Due', x.due], ['Date', x.date], ['Time', x.time], ['Priority', x.priority], ['Status', x.done ? 'Done' : x.status], ['Repeats', x.repeat], ['Project', x.project], ['Goal', x.goal], ['Area', x.area], ['Tags', x.tags]].filter(([, v]) => v && v !== 'Never');
+  show(`<h2>${esc(x.title)}</h2>${x.about ? md(x.about) : ''}${x.steps ? `<ul>${x.steps.split('\n').filter(Boolean).map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><button class="btn pri" data-a="edit" data-c="${c}" data-id="${x.id}">Edit</button> <button class="btn" data-a="close">Close</button>`);
+};
+addEventListener('click', e => {
+  if (held || e.target.closest('.quick, #dlg')) return;
+  const title = e.target.closest('.neck .t'), row = !e.target.closest('button, input, select, a') && e.target.closest('.row');
+  const item = title ? title.dataset : row && itemAt(row);
+  if (!item || !db[item.c]) return;
+  e.preventDefault(); e.stopPropagation();
+  details(item.c, item.id);
+}, true);
+addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('#view .row')) e.target.click() });
+
+// ---------- reminders (while DayForge is open or in the background) ----------
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
+const notify = async (key, title, body) => {
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    const sw = await navigator.serviceWorker?.getRegistration();
+    sw ? sw.showNotification(title, { body, icon: '/icon-192.png', tag: key }) : new Notification(title, { body });
+  } catch {}
+};
+const remind = () => {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date(), t = today(), pending = db.tasks.filter(x => !x.done && x.due && x.due <= t);
+  db.events.filter(e => e.date === t && e.time).forEach(e => {
+    const mins = (new Date(`${t}T${e.time}`) - now) / 60000;
+    if (mins >= 0 && mins <= 10) notify(`df-event-${e.id}-${t}`, e.title, `Starts at ${e.time}`);
+  });
+  if (pending.length && now.getHours() >= 9) notify(`df-morning-${t}`, `${count(pending.length, 'task')} waiting`, pending[0].title);
+  if (pending.length && now.getHours() >= 19) notify(`df-evening-${t}`, 'Still open today', pending.map(x => x.title).slice(0, 3).join(', '));
+};
+A.remind = () => { Notification.requestPermission().then(() => { render(); remind() }); return 1 };
+setInterval(remind, 30000);
+addEventListener('visibilitychange', remind);
+
+const beforeFocus = render;
+render = () => { beforeFocus(); document.querySelectorAll('#view .row').forEach(r => { r.tabIndex = 0 }) };
+render();
