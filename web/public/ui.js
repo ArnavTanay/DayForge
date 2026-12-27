@@ -96,19 +96,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fine = matchMedia('(pointer: fine)');
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
-// 1. Magnetic buttons (mouse only): they lean toward the pointer, then spring home
-let pulled;
-addEventListener('pointermove', e => {
-  if (!fine.matches || calm.matches) return;
-  const b = e.target.closest?.('.btn, .chips button');
-  if (pulled && pulled !== b) pulled.style.translate = '';
-  pulled = b;
-  if (!b) return;
-  const r = b.getBoundingClientRect();
-  const [ox = 0, oy = 0] = b.style.translate.split(' ').map(v => parseFloat(v) || 0);
-  b.style.translate = `${(e.clientX - (r.left - ox) - r.width / 2) * .18}px ${(e.clientY - (r.top - oy) - r.height / 2) * .22}px`;
-});
-
 // 2. Skeleton handoff: placeholders while data loads, then the real page fades in over them
 const bones = n => `<div class="bones" aria-busy="true" aria-label="Loading">${'<i></i>'.repeat(n)}</div>`;
 let waiting = false;
@@ -145,23 +132,7 @@ if (dialog) new MutationObserver(() => {
   dialog.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: EASE });
 }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
-// 4. Velocity tilt: cards lean with the speed of your mouse or finger
-const TILT = '.areas .card, .nums div, #view .hero, #view .row';
-let last, tilted, settle;
-addEventListener('pointermove', e => {
-  if (calm.matches) return;
-  const card = e.target.closest?.(TILT);
-  if (card && last && e.timeStamp > last.t) {
-    const speed = (e.clientX - last.x) / (e.timeStamp - last.t);
-    const max = card.matches('.row, .hero') ? 1.2 : 5;
-    if (tilted && tilted !== card) tilted.style.rotate = '';
-    tilted = card;
-    card.style.rotate = `${Math.max(-max, Math.min(max, speed * 3))}deg`;
-    clearTimeout(settle);
-    settle = setTimeout(() => { card.style.rotate = '' }, 90);
-  }
-  last = { x: e.clientX, t: e.timeStamp };
-});
+
 render();
 
 // ---------- notes: subjects, then pages, then an open book ----------
@@ -397,4 +368,28 @@ edit = (c, id, preset) => {
 tone = () => {};
 const soundHome = V.overview;
 V.overview = () => soundHome().replace(/<button class="hear"[^>]*>[^<]*<\/button>/, '');
+render();
+
+// ---------- Compass: areas, goals, projects and habits on one page ----------
+P.find(p => p[0] === 'life')[1] = 'Compass';
+const TABS = { life: 'Areas', goals: 'Goals', projects: 'Projects', habits: 'Habits' };
+const parts = { life: V.life, goals: V.goals, projects: V.projects, habits: V.habits };
+let tab = 'life';
+V.life = () => `<h1>Compass</h1><div class="tabs">${Object.entries(TABS).map(([k, name]) => `<button class="${k === tab ? 'on' : ''}" data-a="tab" data-id="${k}">${name}</button>`).join('')}</div>${parts[tab]().replace(/<h1>.*?<\/h1>/, '')}`;
+A.tab = b => { tab = b.dataset.id; render(); return 1 };
+
+// one planning button instead of two
+STARTS.splice(STARTS.indexOf('Plan my day'), 1);
+const twoPlans = V.ai;
+V.ai = () => twoPlans().replace('>Build a timed plan<', '>Plan my day<');
+
+// ---------- a soft light that follows the cursor ----------
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest?.('#nav a, .row, .volume, .page, .areas .card, .nums div, .quick button');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  el.style.setProperty('--my', `${e.clientY - r.top}px`);
+});
 render();

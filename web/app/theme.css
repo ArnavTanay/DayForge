@@ -95,3 +95,12 @@ header .btn{transition:translate .35s var(--ease),transform .2s var(--ease),back
 #f.short label{display:block;margin:0 0 14px;font-size:13px;color:var(--m)}
 #f.short input:not([type=range]),#f.short select,#f.short textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:15px}
 #f.short details{margin:2px 0 18px}#f.short summary{cursor:pointer;color:var(--m);padding:6px 0;margin-bottom:8px}
+/* Simpler menu, Compass, Focus */
+#nav a[href="#goals"],#nav a[href="#projects"],#nav a[href="#habits"],#nav a[data-a=search]{display:none}
+#nav a:hover{transform:none}
+.timer [data-a=len][data-id="5"],.timer [data-a=len][data-id="15"]{display:none}
+.tabs{display:flex;gap:4px;width:max-content;max-width:100%;overflow-x:auto;margin:18px 0 20px;padding:4px;background:var(--e);border-radius:40px}
+.tabs button{font:inherit;border:0;background:none;color:var(--m);padding:9px 18px;border-radius:30px;cursor:pointer}
+.tabs button.on{background:var(--t);color:var(--bg)}
+/* Cursor shine */
+@media(hover:hover){#nav a:hover,#view .row:hover,.volume:hover,.page:hover,.areas .card:hover,.nums div:hover,.quick button:hover{background-image:radial-gradient(140px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,currentColor 16%,transparent),transparent 70%)}}
