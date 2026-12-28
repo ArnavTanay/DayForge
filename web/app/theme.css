@@ -116,3 +116,9 @@ header .btn{transition:translate .35s var(--ease),transform .2s var(--ease),back
 .alarms{display:grid;gap:8px;margin-bottom:18px}
 .alarm{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border:1px solid var(--t);border-radius:18px;background:var(--s)}
 .alarm small{display:block;color:var(--m)}
+/* Focus */
+#view .timer input#ftitle,#view .timer input#custom{color:#f1eee7!important;background:transparent!important;border:1px solid #f1eee766;caret-color:#f1eee7}
+#view .timer input::placeholder{color:#a19e98}
+#view .timer input#ftitle{display:block;width:min(100%,320px);box-sizing:border-box;margin:0 auto 10px;text-align:center}
+.timing{margin:0 0 16px;color:#a19e98;font-size:14px}
+.row.hist{justify-content:space-between;cursor:default}.row.hist small{display:block;color:var(--m)}.row.hist strong{white-space:nowrap}

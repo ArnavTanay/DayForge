@@ -472,3 +472,45 @@ const beforeAlarms = render;
 render = () => { beforeAlarms(); showReminders() };
 setInterval(showReminders, 15000);
 render();
+
+// ---------- focus: a title, real start and end times, history, and a finish alert ----------
+let focusTitle = '', startedAt = null, endsAt = null;
+const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const timing = () => run ? `Started ${hm(startedAt)} · ends ${hm(endsAt)}` : startedAt ? `Paused · started ${hm(startedAt)}` : `${len} minute session`;
+const finishFocus = () => {
+  clearInterval(run); run = null;
+  const end = new Date(), name = (focusTitle.trim() || focusTask || 'Focus session').slice(0, 80);
+  // times travel inside the session name, so they sync without a database change
+  if (len != 5 && len != 15) db.focus.push({ d: today(), m: len, t: `${name} [${hm(startedAt)}-${hm(end)}]` });
+  if ('Notification' in window && Notification.permission === 'granted') notify(`df-focus-${end.getTime()}`, 'Focus session complete', `${name} · ${len} min`);
+  startedAt = null; focusTitle = ''; left = len * 60; document.title = 'DayForge';
+  save(); render(); toast(`${name}: session complete`);
+};
+A.run = () => {
+  if (run) { clearInterval(run); run = null; return }
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  startedAt ||= new Date();
+  endsAt = new Date(Date.now() + left * 1000);
+  run = setInterval(() => {
+    left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+    if ($('#clk')) $('#clk').textContent = clock();
+    document.title = `${clock()} DayForge`;
+    if (!left) finishFocus();
+  }, 250);
+};
+const setLength = A.len;
+A.len = b => { startedAt = null; setLength(b) };
+document.addEventListener('input', e => { if (e.target.id === 'ftitle') focusTitle = e.target.value });
+const oldFocus = V.focus;
+V.focus = () => {
+  const rows = [...db.focus].reverse().slice(0, 30).map(f => {
+    const m = String(f.t || 'Focus session').match(/^(.*?)(?: \[(\d\d:\d\d)-(\d\d:\d\d)\])?$/s);
+    return `<div class="row hist"><div><b>${esc(m[1])}</b><small>${esc(f.d)}${m[2] ? ` · ${m[2]} to ${m[3]}` : ''}</small></div><strong>${f.m} min</strong></div>`;
+  }).join('');
+  const mins = db.focus.filter(f => f.d === today()).reduce((sum, f) => sum + Number(f.m || 0), 0);
+  return oldFocus().split('<h2>History</h2>')[0]
+    .replace('<div class="timer">', `<div class="timer"><input id="ftitle" maxlength="80" placeholder="What are you focusing on?" aria-label="Session title" value="${esc(focusTitle)}">`)
+    .replace('</output>', `</output><p class="timing">${timing()}</p>`)
+    + `<h2 class="tgroup">History <small>${mins} min today</small></h2>${rows || '<p class="m">Finish a session to see it here.</p>'}`;
+};
+render();
