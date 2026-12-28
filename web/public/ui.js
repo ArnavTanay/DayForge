@@ -335,13 +335,14 @@ const remind = () => {
   const now = new Date(), t = today(), pending = db.tasks.filter(x => !x.done && x.due && x.due <= t);
   db.events.filter(e => e.date === t && e.time).forEach(e => {
     const mins = (new Date(`${t}T${e.time}`) - now) / 60000;
-    if (mins >= 0 && mins <= 10) notify(`df-event-${e.id}-${t}`, e.title, `Starts at ${e.time}`);
+    if (mins > 0 && mins <= 10) notify(`df-event-${e.id}-${t}-soon`, e.title, `At ${e.time}`);
+    if (mins <= 0 && mins > -30) notify(`df-event-${e.id}-${t}-${e.time}`, `Reminder: ${e.title}`, `It’s ${e.time}`);
   });
   if (pending.length && now.getHours() >= 9) notify(`df-morning-${t}`, `${count(pending.length, 'task')} waiting`, pending[0].title);
   if (pending.length && now.getHours() >= 19) notify(`df-evening-${t}`, 'Still open today', pending.map(x => x.title).slice(0, 3).join(', '));
 };
 A.remind = () => { Notification.requestPermission().then(() => { render(); remind() }); return 1 };
-setInterval(remind, 30000);
+setInterval(remind, 15000);
 addEventListener('visibilitychange', remind);
 
 const beforeFocus = render;
@@ -440,4 +441,34 @@ const bareRow = row;
 row = (c, x) => bareRow(c, x).replace(/<\/div>$/, `<button class="pencil" data-a="edit" data-c="${c}" data-id="${x.id}" aria-label="Edit ${esc(x.title)}">✎</button></div>`);
 const clocked = render;
 render = () => { clocked(); tickClock() };
+render();
+
+// ---------- missed reminders wait inside the app until you acknowledge them ----------
+const seenKey = e => `df-seen-${e.id}-${e.date}-${e.time}`;
+const isSeen = e => { try { return !!localStorage.getItem(seenKey(e)) } catch { return false } };
+const waitingReminders = () => {
+  const now = Date.now();
+  return db.events.filter(e => {
+    if (!e.date || !e.time || isSeen(e)) return false;
+    const age = now - new Date(`${e.date}T${e.time.slice(0, 5)}`);
+    return age >= 0 && age < 7 * 864e5;
+  }).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+};
+const showReminders = () => {
+  const view = $('#view'), due = location.hash === '#ai' ? [] : waitingReminders();
+  const html = due.map(e => `<div class="alarm"><div><b>${esc(e.title)}</b><small>${e.date === today() ? 'Today' : esc(e.date)} at ${esc(e.time.slice(0, 5))}</small></div><button class="btn pri" data-a="seen" data-id="${e.id}">Got it</button></div>`).join('');
+  let box = $('#view .alarms');
+  if (!html) { box?.remove(); return }
+  if (!box) { box = document.createElement('div'); box.className = 'alarms'; box.setAttribute('role', 'status'); view.prepend(box) }
+  if (box.innerHTML !== html) box.innerHTML = html;
+};
+A.seen = b => {
+  const e = db.events.find(v => v.id == b.dataset.id);
+  try { if (e) localStorage.setItem(seenKey(e), '1') } catch {}
+  showReminders();
+  return 1;
+};
+const beforeAlarms = render;
+render = () => { beforeAlarms(); showReminders() };
+setInterval(showReminders, 15000);
 render();

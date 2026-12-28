@@ -66,6 +66,8 @@ study note in Markdown, like a textbook page: ## headings, short paragraphs, bul
 examples of code inside fenced blocks that name the language (```sql).
 Dates are YYYY-MM-DD. Use "" , 0 or false for fields you do not need.
 A new task is for today unless the user says otherwise.
+If the user gives a clock time or asks to be reminded, use add_event (title, date, time as 24-hour HH:MM)
+instead of add_task, so the app can remind them. If they want a reminder but give no time, ask for it.
 To plan a day, set date on the tasks that fit the study hours.
 You cannot delete anything. If asked, say so.
 If the user only asks a question, return no actions.
